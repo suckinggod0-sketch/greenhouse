@@ -1,0 +1,848 @@
+/* 温室 v2「一张网」：照 docs/greenhouse/v2-prototype.html 移植。全部挂在 #gh2 下，不影响旧界面。 */
+#gh2 {
+  color-scheme: dark;
+  --bg: #040605; --ink: #F2F6F3; --ink-2: rgba(236, 243, 239, .66); --ink-3: rgba(236, 243, 239, .42);
+  --leaf: #2BE08A; --leaf-ink: #02140A; --amber: #F2C27B; --sky: #7FB7FF; --rose: #FF8A7A;
+  --panel: rgba(12, 16, 14, .78); --panel-2: rgba(255, 255, 255, .05); --edge: rgba(255, 255, 255, .1); --edge-hi: rgba(255, 255, 255, .22);
+  --glass: rgba(14, 20, 17, .52);
+  --f: "MiSans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  position: fixed; inset: 0; overflow: hidden; background: var(--bg); color: var(--ink);
+  font: 14px/1.6 var(--f); -webkit-font-smoothing: antialiased;
+}
+#gh2 *, #gh2 *::before, #gh2 *::after { box-sizing: border-box; }
+#gh2 button, #gh2 input, #gh2 select, #gh2 textarea {
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit;
+  transition: none; transform: none; width: auto; min-height: 0;
+}
+#gh2 button { cursor: pointer; }
+#gh2 button:focus-visible, #gh2 input:focus-visible, #gh2 textarea:focus-visible, #gh2 select:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+#gh2 h1, #gh2 h2, #gh2 h3, #gh2 p { color: inherit; letter-spacing: normal; }
+#gh2 [data-app-region="drag"] { -webkit-app-region: drag; }
+#gh2 [data-app-region="drag"] button, #gh2 [data-app-region="drag"] input, #gh2 [data-app-region="no-drag"] { -webkit-app-region: no-drag; }
+/* 拖拽区不看层级：论文页、弹窗、浮层盖在顶栏上时，点击照样会被顶栏的拖拽区吃掉。
+   浮层自己声明不可拖；有论文页或弹窗时，右侧内容区的顶栏也整体停止拖动（侧栏仍可拖窗口）。 */
+#gh2 .sheet, #gh2 .scrim, #gh2 .modal-bg, #gh2 .selpop, #gh2 .qbox, #gh2 .pick, #gh2 .keys, #gh2 .gtip, #gh2 .toast { -webkit-app-region: no-drag; }
+#gh2:has(.sheet, .modal-bg) .main [data-app-region="drag"] { -webkit-app-region: no-drag; }
+#gh2 code { font-family: ui-monospace, Consolas, monospace; }
+
+#gh2 .wall { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #040605; }
+#gh2 .wall .bgc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#gh2 .wall.flat { background: radial-gradient(80% 60% at 80% 20%, #0f3a26, #040605); }
+#gh2 .wall.flat .bgc { display: none; }
+
+/* window */
+#gh2 .win { position: absolute; inset: 0; z-index: 1; display: grid; grid-template-columns: 220px minmax(0, 1fr); overflow: hidden; background: rgba(4, 6, 5, .25); }
+#gh2 .side { background: rgba(6, 9, 8, .82); border-right: 1px solid var(--edge); padding: 14px 10px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden auto; scrollbar-width: none; }
+#gh2 .topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#gh2 .lights { display: flex; gap: 8px; padding: 2px 6px 4px; }
+#gh2 .histnav { display: flex; gap: 2px; }
+#gh2 .histnav button { width: 26px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-2); }
+#gh2 .histnav button:hover:not(:disabled) { background: rgba(255, 255, 255, .08); color: var(--ink); }
+#gh2 .histnav button:disabled { opacity: .3; cursor: default; }
+#gh2 .histnav svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#gh2 .light { width: 12px; height: 12px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .35) inset; }
+#gh2 .light svg { width: 8px; height: 8px; opacity: 0; stroke: rgba(0, 0, 0, .6); stroke-width: 1.3; stroke-linecap: round; fill: none; }
+#gh2 .light svg .fill { fill: rgba(0, 0, 0, .6); stroke: none; }
+#gh2 .lights:hover .light svg, #gh2 .light:focus-visible svg { opacity: 1; }
+#gh2 .light--close { background: #FF5F57; } #gh2 .light--min { background: #FEBC2E; } #gh2 .light--max { background: #28C840; }
+#gh2 .brand { display: flex; gap: 10px; align-items: center; padding: 0 6px; }
+#gh2 .brand b { font-size: 15px; } #gh2 .brand span { display: block; font-size: 11px; color: var(--ink-3); }
+#gh2 .grp-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; padding: 0 8px; }
+#gh2 .grp-head h4 { margin: 0; padding: 0; }
+#gh2 .grp-btn { font-size: 11px; color: var(--ink-3); padding: 2px 6px; border-radius: 6px; }
+#gh2 .grp-btn:hover { background: rgba(255, 255, 255, .08); color: var(--ink); }
+#gh2 .grp h4 { margin: 0 0 6px; padding: 0 8px; font: 500 11px/1 var(--f); letter-spacing: .08em; color: var(--ink-3); }
+#gh2 .nav { display: flex; align-items: center; gap: 9px; width: 100%; color: var(--ink-2); font-size: 13.5px; padding: 7px 8px; border-radius: 8px; text-align: left; }
+#gh2 .nav:hover { background: rgba(255, 255, 255, .06); color: var(--ink); }
+#gh2 .nav[aria-current="true"] { background: rgba(255, 255, 255, .1); color: var(--ink); }
+#gh2 .nav .dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+#gh2 .nav .n { margin-left: auto; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+#gh2 .nav svg { flex: none; color: var(--ink-3); }
+#gh2 .nav[aria-current="true"] svg { color: var(--leaf); }
+#gh2 .side .grow { flex: 1; }
+#gh2 .rootbar { padding: 4px 8px; border-radius: 8px; border: 1px dashed var(--edge); font-size: 11px; color: var(--ink-3); min-width: 0; }
+#gh2 .rootbar .rootpath { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gh2 .oldlink { font-size: 11.5px; color: var(--ink-3); text-decoration: underline dotted; padding: 0 10px; align-self: flex-start; }
+
+#gh2 .main { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+#gh2 .bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px 12px; border-bottom: 1px solid var(--edge); background: rgba(4, 6, 5, .55); }
+#gh2 .bar h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+#gh2 .bar .sub { font-size: 12px; color: var(--ink-3); }
+#gh2 .bar > div:first-child { min-width: 0; flex: 1; }
+#gh2 .bartools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#gh2 .btn { font: 500 12.5px/1 var(--f); padding: 8px 12px; border-radius: 9px; background: rgba(255, 255, 255, .08); color: var(--ink); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .btn:hover { background: rgba(255, 255, 255, .14); }
+#gh2 .btn.pri { background: var(--leaf); color: var(--leaf-ink); box-shadow: none; }
+#gh2 .btn[aria-pressed="true"] { background: rgba(43, 224, 138, .18); color: var(--leaf); box-shadow: 0 0 0 1px var(--leaf) inset; }
+#gh2 .btn:disabled { opacity: .45; cursor: default; }
+#gh2 .view { flex: 1; min-height: 0; overflow: auto; }
+
+#gh2 .panel { background: var(--panel); backdrop-filter: blur(22px) saturate(140%); border-radius: 14px; box-shadow: 0 0 0 1px var(--edge) inset, 0 1px 0 rgba(255, 255, 255, .08) inset; padding: 16px; }
+/* 液态玻璃：半透明 + 模糊 + 顶上一道高光（跟 v2.2 原型一样） */
+#gh2 .gl { position: relative; background: var(--glass); backdrop-filter: blur(26px) saturate(160%); box-shadow: 0 0 0 1px var(--edge) inset, 0 1px 0 rgba(255, 255, 255, .14) inset, 0 18px 40px -18px rgba(0, 0, 0, .7); }
+#gh2 .gl::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 38%); }
+#gh2 .panel h2, #gh2 .panel h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+#gh2 .panel h2 { font-size: 16px; }
+#gh2 .note { font-size: 11.5px; color: var(--ink-3); margin: 8px 0 0; }
+#gh2 .loading { padding: 40px; color: var(--ink-3); }
+
+/* home */
+#gh2 .home { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; padding: 18px 20px; height: 100%; min-height: 560px; }
+#gh2 .home > .hs { overflow: auto; min-height: 0; scrollbar-width: thin; }
+#gh2 .gp { display: flex; flex-direction: column; min-height: 0; }
+#gh2 .gp header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#gh2 .gp header span { font-size: 12px; color: var(--ink-3); }
+#gh2 .ovbox { position: relative; flex: 1; min-height: 300px; border-radius: 12px; overflow: hidden; margin-top: 4px; }
+#gh2 canvas.ov { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#gh2 canvas.ov.drag { cursor: grabbing; }
+#gh2 canvas.ov:focus-visible { outline: 2px solid var(--leaf); outline-offset: -2px; }
+#gh2 .lvl { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 3px; padding: 6px; border-radius: 13px; }
+#gh2 .lvl button { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 6px 10px; border-radius: 9px; color: var(--ink-2); text-align: left; }
+#gh2 .lvl button:hover { color: var(--ink); background: rgba(255, 255, 255, .07); }
+#gh2 .lvl button[aria-current="true"] { background: rgba(43, 224, 138, .16); color: var(--leaf); }
+#gh2 .lvl button i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .8; }
+#gh2 .zoomc { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: flex; gap: 4px; align-items: center; padding: 6px; border-radius: 12px; }
+#gh2 .zoomc output { min-width: 50px; text-align: center; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+#gh2 .zoomc .btn { min-width: 30px; }
+#gh2 .ovhint { position: absolute; right: 10px; top: 10px; z-index: 2; max-width: 380px; font-size: 12px; color: var(--ink-2); padding: 8px 12px; border-radius: 12px; pointer-events: none; }
+#gh2 .ovhint[hidden] { display: none; }
+#gh2 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-3); }
+#gh2 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+#gh2 .hs { display: flex; flex-direction: column; gap: 14px; }
+#gh2 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#gh2 .stat b { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#gh2 .stat span { font-size: 11.5px; color: var(--ink-3); }
+#gh2 .act { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+#gh2 .act li { display: grid; grid-template-columns: 54px 1fr; gap: 8px; font-size: 13px; }
+#gh2 .act time { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; padding-top: 1px; }
+#gh2 .act button { color: var(--ink); border-bottom: 1px dotted var(--ink-3); text-align: left; }
+#gh2 .kwc { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
+#gh2 .kwc button { color: var(--ink-2); padding: 2px 4px; border-radius: 6px; }
+#gh2 .kwc button:hover { color: var(--leaf); background: rgba(43, 224, 138, .08); }
+#gh2 .kwc sup { font-size: 10px; color: var(--ink-3); margin-left: 2px; }
+#gh2 .todo { display: flex; flex-direction: column; gap: 8px; }
+#gh2 .todo button { display: block; text-align: left; padding: 9px 10px; border-radius: 9px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .todo button:hover { background: rgba(255, 255, 255, .09); }
+#gh2 .todo b { display: block; font-size: 13px; font-weight: 500; }
+#gh2 .bar2 { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); margin-top: 7px; overflow: hidden; }
+#gh2 .bar2 i { display: block; height: 100%; background: var(--leaf); }
+#gh2 .todo small { font-size: 11px; color: var(--ink-3); }
+#gh2 .tl { display: flex; align-items: center; gap: 10px; margin: 8px 0 6px; }
+#gh2 .tl input[type=range] { flex: 1; accent-color: var(--leaf); cursor: pointer; }
+#gh2 .tl output { font-size: 12px; color: var(--ink-2); min-width: 130px; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* board */
+#gh2 .board { position: relative; height: 100%; overflow: hidden; background-color: rgba(6, 9, 8, .55); }
+#gh2 .board.hand .react-flow__pane, #gh2 .board.hand .react-flow__node { cursor: grab !important; }
+#gh2 .board .react-flow { background: transparent; --xy-selection-background-color: rgba(127, 183, 255, .08); --xy-selection-border: 1px solid #7FB7FF; }
+#gh2 .board .react-flow__pane { cursor: default; }
+#gh2 .board .react-flow__node { cursor: pointer; }
+#gh2 .board .react-flow__node.dragging { cursor: grabbing; z-index: 5; }
+#gh2 .board .react-flow__node-zone { pointer-events: none !important; z-index: -1 !important; }
+#gh2 .zone { border-radius: 18px; border: 1.5px dashed; position: relative; width: 100%; height: 100%; }
+#gh2 .zone span, #gh2 .zone input { position: absolute; top: -11px; left: 16px; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #0a0f0d; pointer-events: auto; cursor: text; white-space: nowrap; }
+#gh2 .zone input { width: 160px; outline: 1px solid var(--leaf); }
+#gh2 .stk { width: 210px; border-radius: 12px; padding: 10px 12px; user-select: none; background: #141a17; box-shadow: 0 0 0 1px var(--edge-hi) inset, 0 10px 24px -12px #000; position: relative; color: var(--ink); }
+#gh2 .stk:hover { box-shadow: 0 0 0 1.5px var(--leaf) inset, 0 14px 28px -12px #000; }
+#gh2 .selected > .stk { outline: 2px solid #7FB7FF; outline-offset: 3px; }
+#gh2 .stk .k { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-3); margin-bottom: 4px; }
+#gh2 .stk .k i { width: 8px; height: 8px; border-radius: 2px; }
+#gh2 .stk b { display: block; font-size: 13.5px; line-height: 1.4; font-weight: 600; }
+#gh2 .stk .en { font-size: 11.5px; color: var(--ink-3); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#gh2 .stk .m { display: flex; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--ink-2); flex-wrap: wrap; }
+#gh2 .stk .m em { font-style: normal; color: var(--leaf); }
+#gh2 .stk.idea { background: #F2C27B; color: #2a1b04; width: 190px; }
+#gh2 .stk.idea .k { color: rgba(42, 27, 4, .6); }
+#gh2 .stk.log { background: #20282a; width: 180px; }
+#gh2 .stk.root { color: var(--leaf-ink); width: auto; padding: 10px 16px; white-space: nowrap; }
+#gh2 .stk.root .k { color: rgba(2, 20, 10, .6); }
+#gh2 .stk.root b { font-size: 16px; }
+#gh2 .stk.unread { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .3) inset; background: #0e1311; }
+#gh2 .stk.ghost { opacity: .55; }
+#gh2 .stk input.ttl { display: block; width: 100%; font-size: 13.5px; font-weight: 600; line-height: 1.4; background: rgba(255, 255, 255, .35); border-radius: 4px; padding: 0 3px; }
+#gh2 .board .react-flow__handle.h { width: 16px; height: 16px; border-radius: 50%; background: #0a0f0d; border: 2px solid var(--leaf); right: -8px; cursor: crosshair; }
+#gh2 .stk.idea .react-flow__handle.h { border-color: #7a4f10; }
+#gh2 .why { position: absolute; transform: translate(-50%, -50%); font-size: 11.5px; font-weight: 500; padding: 3px 9px; border-radius: 999px; white-space: nowrap; pointer-events: all; cursor: default; color: #0b0f0d; }
+#gh2 .why.sel { outline: 2px solid #fff; outline-offset: 2px; }
+/* 原因标签压在贴纸上面，跟原型一样 */
+#gh2 .react-flow__edgelabel-renderer { z-index: 1002 !important; }
+#gh2 .react-flow__edge.mem path { stroke: rgba(255, 255, 255, .14); stroke-width: 1.5; stroke-dasharray: 3 6; }
+#gh2 .react-flow__edge path.lk { stroke-width: 2.5; stroke-linecap: round; fill: none; }
+#gh2 .react-flow__connectionline path { stroke: #fff; stroke-dasharray: 6 6; stroke-width: 2.5; }
+#gh2 .bhint { position: absolute; right: 14px; bottom: 14px; z-index: 6; }
+#gh2 .pick { position: absolute; z-index: 8; transform: translate(-50%, 8px); display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 12px; min-width: 200px; }
+#gh2 .pick p { margin: 0 0 4px; font-size: 11.5px; color: var(--ink-3); }
+#gh2 .pick button { text-align: left; }
+#gh2 .pick input { font-size: 12.5px; padding: 7px 9px; border-radius: 8px; background: rgba(255, 255, 255, .07); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .tools { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; padding: 4px; border-radius: 14px; }
+#gh2 .tools .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 30px; padding: 0 9px; }
+#gh2 .tools .zm { min-width: 54px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+#gh2 .tools .div { width: 1px; height: 18px; background: var(--edge); margin: 0 3px; }
+#gh2 .keys { position: absolute; right: 14px; top: 14px; z-index: 7; width: 300px; padding: 12px 14px; font-size: 12px; }
+#gh2 .keys h3 { font-size: 13px; margin: 0 0 8px; }
+#gh2 .keys dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; align-items: baseline; }
+#gh2 .keys dd { margin: 0; color: var(--ink-2); }
+#gh2 kbd { font: 500 11px/1 var(--f); padding: 3px 6px; border-radius: 5px; background: rgba(255, 255, 255, .1); box-shadow: 0 -1px 0 rgba(0, 0, 0, .45) inset; white-space: nowrap; }
+
+/* questions */
+#gh2 .selpop { position: absolute; z-index: 30; display: flex; gap: 4px; padding: 5px; border-radius: 11px; transform: translate(-50%, -100%); }
+#gh2 .selpop .btn { padding: 7px 11px; }
+#gh2 .qbox { position: absolute; z-index: 31; width: 330px; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
+#gh2 .qbox blockquote, #gh2 .qi blockquote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--rose); font-size: 12.5px; line-height: 1.7; color: var(--ink-2); background: rgba(255, 138, 122, .06); border-radius: 0 8px 8px 0; max-height: 110px; overflow: auto; }
+#gh2 .qbox textarea, #gh2 .modal textarea { display: block; width: 100%; min-height: 76px; font: 13px/1.65 var(--f); padding: 8px 10px; border-radius: 9px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; white-space: pre-wrap; overflow: auto; resize: vertical; }
+#gh2 .qbox .row { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+#gh2 .qbox .row small { margin-right: auto; font-size: 11px; color: var(--ink-3); }
+#gh2 mark.qm { background: rgba(255, 138, 122, .16); color: inherit; border-bottom: 1.5px solid var(--rose); border-radius: 2px; cursor: pointer; }
+#gh2 mark.qm.flash { background: rgba(255, 138, 122, .45); }
+#gh2 mark.an { background: rgba(255, 214, 84, .22); color: inherit; border-bottom: 1.5px solid #ffd654; border-radius: 2px; cursor: pointer; transition: background .3s; }
+#gh2 mark.an.flash, #gh2 mark.qm.flash { box-shadow: 0 0 0 3px rgba(255, 214, 84, .35); }
+#gh2 mark.an.flash { background: rgba(255, 214, 84, .55); }
+#gh2 .qst.note { background: #ffd654; color: #2a2100; }
+#gh2 .ritem { display: grid; gap: 4px; margin-bottom: 8px; border-radius: 10px; transition: box-shadow .3s; }
+#gh2 .ritem.flash { box-shadow: 0 0 0 2px #ffd654; }
+#gh2 .ritem .lnk { margin: 0; }
+#gh2 .racts { display: flex; gap: 4px; padding-left: 4px; }
+#gh2 .racts button { font-size: 11.5px; color: var(--ink-3); padding: 2px 8px; border-radius: 6px; }
+#gh2 .racts button:hover { color: var(--ink); background: rgba(255, 255, 255, .08); }
+#gh2 .redit { display: grid; gap: 6px; }
+#gh2 .redit textarea { min-height: 72px; resize: vertical; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .25); color: var(--ink); border: 1px solid var(--edge); font: inherit; font-size: 12.5px; }
+#gh2 .redit .row { display: flex; gap: 6px; }
+#gh2 .redit .sp { flex: 1; }
+#gh2 .qst { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; font-weight: 500; line-height: 1.6; }
+#gh2 .qst.todo { background: var(--rose); color: #200905; }
+#gh2 .qst.done { background: var(--leaf); color: var(--leaf-ink); }
+#gh2 .lnk .qst { margin: 0 4px 0 0; }
+#gh2 .lnk .qans { color: var(--ink-2); font-size: 11.5px; line-height: 1.6; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--edge); }
+#gh2 .ask { padding: 18px 20px 28px; display: grid; gap: 12px; max-width: 900px; }
+#gh2 .how { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#gh2 .how div { padding: 10px 12px; border-radius: 12px; font-size: 12px; color: var(--ink-3); line-height: 1.55; }
+#gh2 .how b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+#gh2 .how b i { font-style: normal; color: var(--leaf); margin-right: 6px; }
+#gh2 .qtabs { display: flex; gap: 6px; align-items: center; }
+#gh2 .qtabs .sp { flex: 1; }
+#gh2 .qi { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .045); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .qtree { padding: 14px 14px 8px; border-radius: 18px; display: grid; gap: 8px; }
+#gh2 .qtree .sh-head { margin-bottom: 2px; }
+#gh2 .qpaper { display: grid; gap: 8px; }
+#gh2 .qpaper > .pc[aria-expanded="true"] { box-shadow: 0 0 0 1px var(--leaf) inset; }
+#gh2 .qs { display: grid; gap: 8px; padding: 0 0 6px 14px; border-left: 2px solid rgba(255, 255, 255, .1); margin-left: 6px; animation: gh2drop .22s ease-out; }
+#gh2 .qs .row { display: flex; gap: 8px; }
+#gh2 .qi input { accent-color: var(--leaf); width: 16px; height: 16px; margin: 2px 0 0; cursor: pointer; appearance: auto; }
+#gh2 .qi .qst.done { width: 18px; height: 18px; padding: 0; text-align: center; line-height: 18px; margin-top: 1px; }
+#gh2 .qsrc { font-size: 11.5px; color: var(--ink-3); margin-bottom: 6px; }
+#gh2 .qsrc button { color: var(--ink-2); border-bottom: 1px dotted var(--ink-3); }
+#gh2 .qt { font-size: 14px; font-weight: 500; margin: 8px 0 0; line-height: 1.6; }
+#gh2 .qa { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(43, 224, 138, .06); box-shadow: 0 0 0 1px rgba(43, 224, 138, .25) inset; font-size: 13px; line-height: 1.75; }
+#gh2 .qa > b { display: block; color: var(--leaf); font-size: 11.5px; margin-bottom: 4px; }
+#gh2 .qa .qa-md { font-size: 13px; line-height: 1.75; max-width: none; }
+#gh2 .qa .qa-md > :first-child { margin-top: 0; }
+#gh2 .qa .qa-md > :last-child { margin-bottom: 0; }
+#gh2 .qi .btn { margin-top: 0; padding: 5px 10px; font-size: 12px; }
+#gh2 .qi .qact { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+#gh2 .qi .qedit { margin-top: 8px; display: grid; gap: 6px; }
+#gh2 .qi .qedit textarea { width: 100%; min-height: 68px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; font-size: 13px; resize: vertical; }
+#gh2 .qi .qconfirm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 138, 122, .08); box-shadow: 0 0 0 1px rgba(255, 138, 122, .28) inset; }
+#gh2 .modal-bg { position: absolute; inset: 0; z-index: 35; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+#gh2 .modal { width: min(700px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 14px; }
+#gh2 .modal h2 { margin: 0; font-size: 16px; }
+#gh2 .modal textarea { min-height: 240px; font-size: 12.5px; flex: 1; }
+#gh2 .modal .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#gh2 .modal .row .sp { flex: 1; }
+#gh2 .modal label { font-size: 12.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+#gh2 .modal label input { accent-color: var(--leaf); appearance: auto; }
+#gh2 .modal .qmap { font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; gap: 5px; max-height: 160px; overflow: auto; padding-right: 4px; }
+#gh2 .modal .qmap b { color: var(--ink); font-weight: 500; margin-right: 6px; }
+#gh2 .modal .qmap-item { display: flex; flex-direction: column; gap: 2px; }
+#gh2 .modal .qprev { font-size: 11.5px; padding-left: 10px; }
+#gh2 .modal .qprev.ok { color: var(--leaf); }
+#gh2 .modal .qprev.miss { color: var(--rose); }
+
+/* library */
+#gh2 .lib { padding: 18px 20px 28px; }
+#gh2 .filter { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+#gh2 .filter input { flex: 1; min-width: 200px; font-size: 14px; padding: 9px 12px; border-radius: 11px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .filter .note { margin: 0; }
+/* 一叠卡：下面两层是「还有」的影子，上面一张玻璃卡 */
+#gh2 .stacks { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px 16px; align-items: start; }
+#gh2 .stack { display: block; position: relative; padding-bottom: 16px; text-align: left; border-radius: 16px; }
+#gh2 .stack .sh { position: absolute; left: 14px; right: 14px; bottom: 4px; height: 40px; border-radius: 14px; background: rgba(14, 20, 17, .42); box-shadow: 0 0 0 1px var(--edge) inset; backdrop-filter: blur(14px); }
+#gh2 .stack .sh.s2 { left: 26px; right: 26px; bottom: -4px; opacity: .6; }
+#gh2 .stack .top { display: block; position: relative; z-index: 1; padding: 14px 16px; border-radius: 16px; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+#gh2 .stack:hover .top { transform: translateY(-2px); }
+#gh2 .stack .ttl { display: block; font-size: 13.5px; font-weight: 500; line-height: 1.45; }
+#gh2 .stack .note { display: block; margin-top: 3px; }
+#gh2 .sh-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; }
+#gh2 .sh-head i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+#gh2 .sh-head b { color: var(--ink); font-size: 14px; }
+#gh2 .sh-head .n { margin-left: auto; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); font-variant-numeric: tabular-nums; }
+#gh2 .open-stack { grid-column: 1 / -1; }
+#gh2 .open-stack .collapse { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; }
+#gh2 .open-stack .collapse .sh-head { margin: 0; }
+#gh2 .open-stack .collapse .note { margin: 0; }
+#gh2 .open-stack .collapse .sp { flex: 1; }
+#gh2 .open-stack .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; padding: 12px; margin-top: 10px; border-radius: 16px; animation: gh2drop .35s cubic-bezier(.2, .8, .2, 1); }
+@keyframes gh2drop { from { opacity: 0; transform: translateY(-14px); } }
+#gh2 .pc { display: block; width: 100%; text-align: left; padding: 11px 13px; border-radius: 12px; background: rgba(255, 255, 255, .055); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .pc:hover { background: rgba(255, 255, 255, .1); }
+#gh2 .pc b { display: block; font-size: 13.5px; line-height: 1.45; font-weight: 500; }
+#gh2 .pc small { display: block; font-size: 11.5px; color: var(--ink-3); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gh2 .pc .m { display: flex; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--ink-2); flex-wrap: wrap; }
+#gh2 .pc .m .read { color: var(--sky); }
+#gh2 .pc .m em { font-style: normal; color: var(--rose); }
+#gh2 .tchip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .07); margin: 0 4px 4px 0; }
+#gh2 .tchip i { width: 7px; height: 7px; border-radius: 2px; }
+
+/* inbox */
+#gh2 .inbox { padding: 18px 20px; display: grid; gap: 14px; max-width: 860px; }
+#gh2 .drop { display: block; border: 1.5px dashed var(--edge-hi); border-radius: 14px; padding: 28px; text-align: center; color: var(--ink-2); cursor: pointer; }
+#gh2 .drop.over { border-color: var(--leaf); background: rgba(43, 224, 138, .06); }
+#gh2 .drop b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+#gh2 .ib { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .ib-head { display: flex; gap: 12px; align-items: flex-start; }
+#gh2 .ib-head > div:first-child { flex: 1; min-width: 0; }
+#gh2 .ib-btns { display: flex; gap: 6px; flex: none; }
+#gh2 .ib small { display: block; color: var(--ink-3); font-size: 11.5px; margin-top: 2px; }
+#gh2 .ib-ex { margin: 6px 0 0; font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+#gh2 .ib-prev { max-height: 240px; overflow: auto; padding: 12px 14px; border-radius: 10px; background: rgba(0, 0, 0, .2); box-shadow: 0 0 0 1px var(--edge) inset; font-size: 13px; max-width: none; }
+#gh2.light .ib-prev { background: rgba(255, 255, 255, .75); }
+#gh2 .ib-pick { display: grid; gap: 8px; }
+#gh2 .ib-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#gh2 .ib-row input[type=search] { flex: 1; min-width: 200px; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; font-size: 12.5px; }
+#gh2 .ib-matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+#gh2 .ib-opt { text-align: left; padding: 7px 10px; border-radius: 9px; background: rgba(255, 255, 255, .04); box-shadow: 0 0 0 1px var(--edge) inset; min-width: 0; }
+#gh2 .ib-opt:hover { background: rgba(255, 255, 255, .09); }
+#gh2 .ib-opt[aria-pressed="true"] { background: rgba(43, 224, 138, .12); box-shadow: 0 0 0 1.5px var(--leaf) inset; }
+#gh2 .ib-opt b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gh2 .ib-opt small { margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gh2 .ib-new-opts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-radius: 9px; background: rgba(255, 255, 255, .03); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .ib-trees { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+#gh2 .ib-trees .tchip[aria-pressed="true"] { background: rgba(43, 224, 138, .16); box-shadow: 0 0 0 1px var(--leaf) inset; color: var(--ink); }
+#gh2 .ib-by, #gh2 .ib-year { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+#gh2 .ib-by input, #gh2 .ib-year input { width: 110px; padding: 5px 8px; border-radius: 7px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; font-size: 12.5px; }
+#gh2 .ib-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+#gh2 .ib-chips .btn { padding: 4px 8px; font-size: 11.5px; }
+#gh2 .ib-chips .btn[aria-pressed="true"] { background: rgba(43, 224, 138, .16); box-shadow: 0 0 0 1px var(--leaf) inset; }
+#gh2 .ib-row .sp { flex: 1; }
+
+/* paper sheet */
+#gh2 .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); z-index: 20; }
+#gh2 .sheet { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(980px, calc(100% - 24px)); z-index: 21; display: grid; grid-template-columns: minmax(0, 1fr) 270px; overflow: hidden; border-radius: 14px;
+  background: rgba(10, 14, 12, .92); backdrop-filter: blur(30px) saturate(150%); box-shadow: 0 0 0 1px var(--edge-hi) inset, 0 30px 80px -20px #000; animation: gh2sheet .3s cubic-bezier(.2, .8, .2, 1); }
+#gh2 .sheet.withpdf { width: calc(100% - 24px); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 250px; }
+#gh2 .sheet.rail-hidden { grid-template-columns: minmax(0, 1fr); }
+#gh2 .sheet.withpdf.rail-hidden { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@keyframes gh2sheet { from { transform: translateX(24px); opacity: 0; } }
+#gh2 .pmain { overflow: auto; padding: 20px 30px 40px; min-width: 0; position: relative; }
+#gh2 .ptop { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+#gh2 .ptop .sp { flex: 1; }
+#gh2 .pmain h1.pt { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 700; }
+#gh2 .pmain .pen { font-size: 14px; color: var(--ink-2); margin: 4px 0 8px; }
+#gh2 .pmeta { font-size: 12px; color: var(--ink-3); margin-bottom: 10px; }
+#gh2 .trees { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+#gh2 .chip { font: 500 12px/1 var(--f); padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); color: var(--ink-3); box-shadow: 0 0 0 1px var(--edge) inset; display: inline-flex; gap: 6px; align-items: center; }
+#gh2 .chip i { width: 8px; height: 8px; border-radius: 2px; opacity: .4; }
+#gh2 .chip[aria-pressed="true"] { color: var(--ink); background: rgba(255, 255, 255, .1); }
+#gh2 .chip[aria-pressed="true"] i { opacity: 1; }
+#gh2 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--edge); margin-bottom: 4px; flex-wrap: wrap; }
+#gh2 .tab { color: var(--ink-3); font: 500 13px/1 var(--f); padding: 10px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; text-align: left; }
+#gh2 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--leaf); }
+#gh2 .tab small { display: block; font-size: 10.5px; font-weight: 400; margin-top: 4px; color: var(--ink-3); }
+#gh2 .rhead { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; font-size: 12px; color: var(--ink-3); }
+#gh2 .rhead .sp { flex: 1; }
+#gh2 .md { font-size: 14.5px; line-height: 1.85; max-width: 44em; }
+#gh2 .md h1 { font-size: 20px; margin: 18px 0 6px; }
+#gh2 .md h2 { font-size: 15px; color: var(--leaf); margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--edge); }
+#gh2 .md h3 { font-size: 14px; margin: 14px 0 4px; }
+#gh2 .md p { margin: 0 0 10px; }
+#gh2 .md blockquote { margin: 8px 0; padding: 6px 14px; border-left: 3px solid var(--leaf); color: var(--ink-2); background: rgba(43, 224, 138, .05); border-radius: 0 8px 8px 0; }
+#gh2 .md blockquote p { margin: 0; }
+#gh2 .md table { border-collapse: collapse; margin: 10px 0; font-size: 13px; width: 100%; }
+#gh2 .md th, #gh2 .md td { border: 1px solid var(--edge-hi); padding: 6px 10px; text-align: left; }
+#gh2 .md th { background: rgba(255, 255, 255, .06); font-weight: 600; }
+#gh2 .md code { font-size: 12.5px; background: rgba(255, 255, 255, .08); padding: 1px 5px; border-radius: 5px; }
+#gh2 .md strong { color: #fff; }
+#gh2 .md ul, #gh2 .md ol { padding-left: 1.4em; }
+#gh2 .md li { margin: 2px 0; }
+#gh2 .md ul:has(input[type=checkbox]) { list-style: none; padding-left: .2em; }
+#gh2 .md input[type=checkbox] { accent-color: var(--leaf); margin-right: 6px; appearance: auto; width: 14px; height: 14px; vertical-align: -2px; cursor: pointer; }
+#gh2 .md .empty { color: var(--ink-3); }
+#gh2 .md a { color: var(--sky); }
+#gh2 .pg { font: 500 11px/1 var(--f); padding: 3px 7px; border-radius: 6px; background: rgba(127, 183, 255, .16); color: var(--sky); margin-left: 4px; vertical-align: 1px; }
+#gh2 .chk { width: 18px; height: 18px; border-radius: 5px; margin-left: 6px; vertical-align: -3px; background: rgba(255, 255, 255, .07); box-shadow: 0 0 0 1px var(--edge-hi) inset; color: transparent; font-size: 12px; line-height: 18px; text-align: center; }
+#gh2 .chk[aria-pressed="true"] { background: var(--leaf); color: var(--leaf-ink); box-shadow: none; }
+#gh2 .src { white-space: pre-wrap; font: 12.5px/1.7 ui-monospace, Consolas, monospace; background: rgba(0, 0, 0, .35); border-radius: 10px; padding: 14px; box-shadow: 0 0 0 1px var(--edge) inset; color: var(--ink-2); margin-top: 12px; }
+#gh2 .prail { border-left: 1px solid var(--edge); padding: 20px 16px; overflow: auto; background: rgba(255, 255, 255, .02); display: flex; flex-direction: column; gap: 16px; }
+#gh2 .prail h6 { margin: 0 0 8px; font-size: 12px; color: var(--ink); }
+#gh2 .lnk { display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 9px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; margin-bottom: 6px; }
+#gh2 .lnk:hover { background: rgba(255, 255, 255, .09); }
+#gh2 .lnk b { display: block; font-size: 12.5px; font-weight: 500; line-height: 1.4; }
+#gh2 .lnk > span { display: inline-block; font-size: 11px; margin-top: 5px; padding: 1px 7px; border-radius: 999px; color: #0b0f0d; }
+#gh2 .lnk small { display: block; font-size: 10.5px; color: var(--ink-3); margin-top: 3px; }
+#gh2 .acts { display: flex; flex-direction: column; gap: 6px; }
+#gh2 .toast { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40; padding: 9px 14px; border-radius: 10px; font-size: 12.5px; pointer-events: none; user-select: none; max-width: 80%; }
+#gh2 .toast.act { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 14px; }
+#gh2 .toast.act span { user-select: text; word-break: break-all; }
+#gh2 .toast.act .btn { flex: none; padding: 5px 10px; font-size: 12px; }
+
+/* pdf */
+#gh2 .pdf { border-left: 1px solid var(--edge); display: flex; flex-direction: column; min-width: 0; min-height: 0; background: rgba(0, 0, 0, .3); outline: none; }
+#gh2 .pdf header { display: flex; gap: 5px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--edge); font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+#gh2 .pdf header .sp { flex: 1; min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gh2 .pdf header input { width: 46px; text-align: center; padding: 4px; border-radius: 6px; background: rgba(255, 255, 255, .07); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .pdf .pages { flex: 1; overflow: auto; padding: 12px; display: flex; justify-content: center; align-items: flex-start; }
+#gh2 .pdf .pdf-page-wrap { position: relative; margin: 0 auto; flex: none; box-shadow: 0 10px 30px -10px #000; background: #fff; }
+#gh2 .pdf canvas { display: block; max-width: none; height: auto; background: #fff; }
+#gh2 .pdf .textLayer { position: absolute; inset: 0; overflow: hidden; opacity: 1; line-height: 1; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; user-select: text; -webkit-user-select: text; }
+#gh2 .pdf .textLayer span, #gh2 .pdf .textLayer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; }
+#gh2 .pdf .textLayer ::selection { background: rgba(43, 224, 138, .32); color: transparent; }
+#gh2 .pdf .msg { padding: 24px; color: var(--ink-3); font-size: 13px; }
+
+/* 数学公式 */
+#gh2 .gh-math { font-family: "Cambria Math", "Times New Roman", serif; font-size: 1.04em; padding: 0 2px; }
+#gh2 .gh-math-block { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid var(--edge); text-align: center; font-family: "Cambria Math", "Times New Roman", serif; font-size: 1.08em; overflow-x: auto; }
+#gh2 .gh-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; font-size: 0.88em; line-height: 1.15; }
+#gh2 .gh-num { border-bottom: 1px solid currentColor; padding: 0 3px 1px; }
+#gh2 .gh-den { padding: 1px 3px 0; }
+#gh2 .gh-sqrt { border-top: 1px solid currentColor; padding: 0 2px; margin-left: 1px; }
+#gh2 .gh-rm { font-style: normal; font-family: var(--rf, var(--f)); }
+
+#gh2 .crash { padding: 40px; display: grid; gap: 12px; justify-items: start; color: var(--ink-2); }
+#gh2 .crash pre { white-space: pre-wrap; font-size: 12px; color: var(--ink-3); max-width: 100%; }
+/* 悬停提示挂在 body 上（不在 #gh2 里面）：玻璃面板的 backdrop-filter 会让 position:fixed 变成相对面板定位 */
+.gh2-tip { position: fixed; left: 0; top: 0; z-index: 2147483000; max-width: 320px; padding: 6px 10px; border-radius: 8px; pointer-events: none;
+  font: 12px/1.5 "MiSans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; color: #F2F6F3;
+  background: rgba(12, 16, 14, .9); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14) inset, 0 8px 24px -8px #000; -webkit-app-region: no-drag; }
+.gh2-tip[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { #gh2 .list, #gh2 .qs { animation: none; } }
+#gh2 .notes { padding: 18px 20px 28px; display: grid; gap: 12px; max-width: 900px; }
+#gh2 .ngroup { padding: 14px 14px 8px; border-radius: 18px; display: grid; gap: 8px; }
+#gh2 .ngroup .sh-head { margin-bottom: 2px; }
+#gh2 .nitem { display: grid; gap: 6px; width: 100%; text-align: left; padding: 11px 13px; border-radius: 12px; background: rgba(255, 255, 255, .05); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .nitem:hover { background: rgba(255, 255, 255, .09); }
+#gh2 .nitem blockquote { margin: 0; padding: 4px 10px; border-left: 3px solid #ffd654; background: rgba(255, 214, 84, .08); border-radius: 0 8px 8px 0; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); }
+#gh2 .nitem p { margin: 0; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; }
+#gh2 .nitem small { font-size: 11.5px; color: var(--ink-3); }
+#gh2 .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+#gh2 .swatches button { width: 26px; height: 26px; border-radius: 8px; box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff inset, 0 0 0 1px rgba(0, 0, 0, .5); }
+/* 白板卡片：液态玻璃（不做背景模糊，几百张一起拖也不卡）；色散同样只在边上 */
+#gh2 .stk.glc { background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .035) 42%, rgba(255, 255, 255, .02)), rgba(14, 20, 17, .62); box-shadow: 0 0 0 1px var(--edge-hi) inset, 0 1px 0 rgba(255, 255, 255, .16) inset, 0 12px 26px -14px #000; }
+#gh2 .stk.glc:hover { box-shadow: 0 0 0 1.5px var(--leaf) inset, 0 1px 0 rgba(255, 255, 255, .16) inset, 0 14px 28px -12px #000; }
+#gh2 .stk.glc.unread { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015) 40%), rgba(10, 14, 12, .55); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .26) inset, 0 10px 24px -14px #000; }
+#gh2 .stk.glc.log { background: linear-gradient(180deg, rgba(160, 220, 255, .1), rgba(160, 220, 255, .03) 45%), rgba(20, 28, 30, .66); }
+#gh2 .stk.glc.idea { background: linear-gradient(180deg, rgba(255, 245, 220, .55), rgba(242, 194, 123, .82) 45%), #F2C27B; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35) inset, 0 1px 0 rgba(255, 255, 255, .6) inset, 0 12px 26px -14px #000; }
+#gh2 .stk.glc.root { box-shadow: 0 0 0 1px rgba(255, 255, 255, .3) inset, 0 1px 0 rgba(255, 255, 255, .5) inset, 0 12px 26px -12px #000; background-image: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 55%); }
+#gh2.disp .stk.glc::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 1.5px 0 0 rgba(255, 70, 110, .35), inset -1.5px 0 0 rgba(70, 200, 255, .35), inset 0 1.5px 0 rgba(255, 230, 120, .22); }
+#gh2 .keys.gl, #gh2 .pick.gl { position: absolute; border-radius: 14px; background: rgba(12, 17, 15, .72); }
+
+/* ---------------- v2.3 设置页（照 docs/greenhouse/v2.3-settings-prototype.html） ---------------- */
+#gh2 .setview { overflow: hidden; padding: 14px 20px 0; }
+#gh2 .setp { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; height: 100%; min-height: 0; }
+#gh2 .setnav { align-self: start; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; border-radius: 16px; }
+#gh2 .setnav .search { display: block; margin: 0 4px 10px; padding: 8px 10px; border-radius: 10px; font-size: 13px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .setbody { overflow: auto; padding: 4px 6px 40px; min-height: 0; }
+#gh2 .setbody > section { max-width: 760px; margin: 0 auto 26px; }
+#gh2 .setbody h2 { font-size: 22px; margin: 6px 0 2px; }
+#gh2 .setbody .lead { margin: 0 0 18px; color: var(--ink-2); font-size: 13.5px; }
+#gh2 .setbody h3 { font-size: 13px; color: var(--ink-2); font-weight: 500; margin: 20px 0 8px; }
+#gh2 .rows { border-radius: 14px; overflow: hidden; }
+#gh2 .rows .row { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-top: 1px solid var(--edge); flex-wrap: wrap; }
+#gh2 .rows .row:first-child { border-top: 0; }
+#gh2 .rows .row .t { flex: 1; min-width: 200px; }
+#gh2 .rows .row .t b { display: block; font-size: 14px; font-weight: 500; }
+#gh2 .rows .row .t small { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+#gh2 .rows code, #gh2 .setbody .lead code { font-size: 12px; color: var(--ink-2); background: rgba(255, 255, 255, .06); padding: 3px 8px; border-radius: 7px; word-break: break-all; }
+#gh2 .rows select { font-size: 13px; color: var(--ink); background: rgba(255, 255, 255, .07); box-shadow: 0 0 0 1px var(--edge) inset; border-radius: 9px; padding: 7px 10px; }
+#gh2 .rows select option { color: #111; }
+#gh2 .rows input[type=range] { accent-color: var(--leaf); width: 180px; appearance: auto; }
+#gh2 .rows output { min-width: 44px; text-align: right; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+#gh2 .tog { width: 42px; height: 24px; border-radius: 999px; background: rgba(255, 255, 255, .16); position: relative; flex: none; transition: background .2s; }
+#gh2 .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+#gh2 .tog[aria-checked="true"] { background: var(--leaf); }
+#gh2 .tog[aria-checked="true"]::after { transform: translateX(18px); }
+#gh2 .seg2 { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .seg2 button { font-size: 12.5px; padding: 6px 11px; border-radius: 8px; color: var(--ink-2); white-space: nowrap; }
+#gh2 .seg2 button[aria-pressed="true"] { background: rgba(255, 255, 255, .14); color: var(--ink); }
+#gh2 .cards2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+#gh2 .cards2 .opt { position: static; display: block; text-align: left; padding: 14px; border-radius: 14px; box-shadow: 0 0 0 1px var(--edge) inset; background: rgba(255, 255, 255, .03); min-width: 0; }
+#gh2 .cards2 .opt[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--leaf) inset; background: rgba(43, 224, 138, .07); }
+#gh2 .cards2 .opt b { display: block; font-size: 14px; }
+#gh2 .cards2 .opt small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 3px; }
+#gh2 .cards2 .opt canvas { display: block; width: 100%; height: 84px; border-radius: 9px; margin-bottom: 10px; background: #040605; }
+#gh2 .cards2 .opt canvas.none { visibility: hidden; height: 0; margin: 0; }
+#gh2 .tag { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: rgba(43, 224, 138, .16); color: var(--leaf); vertical-align: 1px; }
+#gh2 .tag.old { background: rgba(255, 255, 255, .08); color: var(--ink-3); }
+#gh2 .prm { padding: 14px 16px; border-top: 1px solid var(--edge); }
+#gh2 .prm:first-child { border-top: 0; }
+#gh2 .prm .h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#gh2 .prm .h b { font-size: 14px; }
+#gh2 .prm .sp, #gh2 .bartools .sp { flex: 1; }
+#gh2 .prm p { margin: 6px 0 8px; font-size: 12.5px; color: var(--ink-2); }
+#gh2 .prm pre { margin: 10px 0 0; max-height: 300px; overflow: auto; padding: 12px; border-radius: 10px; background: rgba(0, 0, 0, .28); font: 12px/1.7 ui-monospace, Consolas, monospace; white-space: pre-wrap; color: var(--ink-2); }
+/* 提示词编辑器：等宽、字大一点、自动换行 */
+#gh2 .pedit { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+#gh2 .pedit .ped { display: block; width: 100%; min-height: 420px; height: 52vh; resize: vertical; padding: 14px 16px; border-radius: 10px; background: rgba(0, 0, 0, .28); box-shadow: 0 0 0 1px var(--edge) inset; color: var(--ink); font: 13.5px/1.75 "Cascadia Mono", "JetBrains Mono", ui-monospace, Consolas, "Microsoft YaHei UI", monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+#gh2 .pedit .ped:focus { outline: none; box-shadow: 0 0 0 1px var(--leaf) inset; }
+#gh2 .pedit .pbar { display: flex; align-items: center; gap: 8px; padding: 0; }
+#gh2 .pedit .dirty, #gh2 .prm .tag.dirty, #gh2 .dot-dirty { color: #F2C27B; }
+#gh2 .prm .tag.dirty { background: rgba(242, 194, 123, .12); }
+#gh2 .pwarn { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 12px; border-radius: 10px; background: rgba(242, 194, 123, .12); box-shadow: 0 0 0 1px rgba(242, 194, 123, .35) inset; font-size: 12.5px; color: var(--ink); }
+#gh2 .pwarn span { flex: 1 1 260px; }
+#gh2 .newprm { display: flex; align-items: center; gap: 8px; }
+#gh2 .newprm input { width: 260px; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .newprm .sp { flex: 1; }
+#gh2.light .pedit .ped { background: rgba(255, 255, 255, .7); }
+#gh2 .row-end { display: flex; justify-content: flex-end; margin-top: 10px; }
+#gh2 .legend2 { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
+#gh2 .legend2 i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+#gh2 .legend2 i.y { background: rgba(255, 214, 84, .22); box-shadow: inset 0 -2px 0 #ffd654; }
+#gh2 .legend2 i.r { background: rgba(255, 138, 122, .16); box-shadow: inset 0 -2px 0 var(--rose); }
+#gh2 kbd { display: inline-block; font: 500 11.5px/1 ui-monospace, Consolas, monospace; padding: 4px 7px; border-radius: 6px; background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 1px var(--edge) inset, 0 1px 0 var(--edge) ; color: var(--ink); }
+#gh2 .keys2 { font-size: 12px; color: var(--ink-3); }
+#gh2 .preview { padding: 18px 22px; border-radius: 14px; background: var(--read-bg, rgba(10, 14, 12, .92)); color: var(--read-ink, var(--ink)); box-shadow: 0 0 0 1px var(--edge) inset; max-width: none; }
+#gh2 .preview p { margin: 0; }
+#gh2 .bartools .seg2 { margin-right: 6px; }
+@media (max-width: 900px) { #gh2 .setp { grid-template-columns: minmax(0, 1fr); } #gh2 .setnav { flex-direction: row; flex-wrap: wrap; } }
+
+/* ---------------- v2.3 精读：整页、字体字号、护眼 ---------------- */
+#gh2 .md, #gh2 .preview { font-family: var(--rf, var(--f)); font-size: var(--fs, 15px); line-height: var(--lh, 1.9); }
+#gh2 .md { max-width: var(--mw, 40em); }
+#gh2 .sheet.page { inset: 0; width: auto; border-radius: 0; animation: gh2fade .18s ease-out; grid-template-columns: minmax(0, 1fr) 300px; box-shadow: none; backdrop-filter: none; background: #080C0A; }
+#gh2 .sheet.page.withpdf { width: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 260px; }
+#gh2 .sheet.page.rail-hidden { grid-template-columns: minmax(0, 1fr); }
+#gh2 .sheet.page.withpdf.rail-hidden { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+#gh2 .sheet.page .pmain { padding: 22px max(36px, calc((100% - 900px) / 2)) 60px; }
+#gh2 .sheet.page.withpdf .pmain { padding: 20px 28px 40px; }
+@keyframes gh2fade { from { opacity: 0; } }
+/* 护眼：精读页纯色深灰底 #1A1D1C、米白字 #DCD8CD（约 12:1），绿色只留给小面积强调；精读页不画动态背景 */
+#gh2.eye { --read-bg: #1A1D1C; --read-ink: #DCD8CD; }
+#gh2.eye .sheet { background: #1A1D1C; backdrop-filter: none; --ink: #DCD8CD; --ink-2: rgba(220, 216, 205, .72); --ink-3: rgba(220, 216, 205, .52); --edge: rgba(220, 216, 205, .1); --edge-hi: rgba(220, 216, 205, .18); color: var(--ink); }
+#gh2.eye .sheet .prail { background: #1E2120; }
+#gh2.eye .sheet .md h2 { color: #9CCFB4; border-top-color: rgba(220, 216, 205, .1); }
+#gh2.eye .sheet .md strong { color: #ECE8DE; }
+#gh2.eye .sheet .md blockquote { border-left-color: #5E9C7E; background: rgba(220, 216, 205, .04); }
+#gh2.eye .sheet .pg { background: rgba(127, 183, 255, .12); color: #A9C6EA; }
+#gh2.eye .sheet .btn.pri { background: #5E9C7E; color: #0F1412; }
+
+/* ---------------- v2.3 显卡玻璃：被选中的面板不再自己模糊，底下的模糊背景透上来 ---------------- */
+/* data-wg 只在显卡背景开着时由 Backdrop 加上（#gh2 的 class 归 React 管，这里不挂额外的 class） */
+#gh2 .wall[data-bg="webgl"] ~ .win .gl[data-wg], #gh2 .wall[data-bg="webgl"] ~ .win .panel[data-wg] { background: rgba(14, 20, 17, .06); backdrop-filter: none; }
+
+/* ---------------- v2.3 浅色主题（画布类的鸟瞰、白板保留深色底） ---------------- */
+#gh2.light {
+  color-scheme: light;
+  --bg: #EEF1EC; --ink: #1F2421; --ink-2: rgba(31, 36, 33, .7); --ink-3: rgba(31, 36, 33, .5);
+  --leaf: #0E8F55; --leaf-ink: #fff; --amber: #B97A16; --sky: #2F6FD0; --rose: #C9483A;
+  --panel: rgba(255, 255, 255, .78); --panel-2: rgba(0, 0, 0, .035); --edge: rgba(0, 0, 0, .1); --edge-hi: rgba(0, 0, 0, .18);
+  --glass: rgba(255, 255, 255, .62); --read-bg: #FAFAF7; --read-ink: #1F2421;
+}
+#gh2.light .wall, #gh2.light .wall.flat { background: linear-gradient(160deg, #F4F6F2, #E2E9E3); }
+#gh2.light .wall .bgc { display: none; }
+#gh2.light .win { background: none; }
+#gh2.light .side { background: rgba(255, 255, 255, .55); }
+#gh2.light .bar { background: rgba(255, 255, 255, .5); }
+#gh2.light .gl { box-shadow: 0 0 0 1px var(--edge) inset, 0 1px 0 rgba(255, 255, 255, .8) inset, 0 14px 30px -20px rgba(0, 0, 0, .35); }
+#gh2.light .gl::after { background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 40%); }
+#gh2.light .gl::before { display: none; }
+#gh2.light .btn, #gh2.light .chip, #gh2.light .tchip, #gh2.light .seg2, #gh2.light .setnav .search, #gh2.light kbd, #gh2.light .rows code, #gh2.light .rows select, #gh2.light .md code { background: rgba(0, 0, 0, .05); }
+#gh2.light .btn:hover, #gh2.light .lnk:hover, #gh2.light .nitem:hover { background: rgba(0, 0, 0, .08); }
+#gh2.light .nav[aria-current="true"], #gh2.light .seg2 button[aria-pressed="true"] { background: rgba(0, 0, 0, .08); }
+#gh2.light .tog { background: rgba(0, 0, 0, .18); }
+#gh2.light .tog[aria-checked="true"] { background: var(--leaf); }
+#gh2.light .prm pre, #gh2.light .src { background: rgba(0, 0, 0, .05); }
+#gh2.light .md strong { color: #000; }
+#gh2.light .md th { background: rgba(0, 0, 0, .04); }
+#gh2.light .sheet { background: #FAFAF7; backdrop-filter: none; box-shadow: 0 0 0 1px var(--edge) inset, 0 30px 80px -30px rgba(0, 0, 0, .35); }
+#gh2.light .sheet.page { box-shadow: none; }
+#gh2.light .prail { background: #F3F3EE; }
+#gh2.light.eye { --read-bg: #F5F1E8; --read-ink: #2A2E2B; }
+#gh2.light.eye .sheet { background: #F5F1E8; --ink: #2A2E2B; --ink-2: rgba(42, 46, 43, .68); --ink-3: rgba(42, 46, 43, .48); --edge: rgba(0, 0, 0, .09); --edge-hi: rgba(0, 0, 0, .16); }
+#gh2.light.eye .sheet .prail { background: #EFEADF; }
+#gh2.light.eye .sheet .md h2 { color: #2F6B4D; }
+#gh2.light.eye .sheet .md strong { color: #1A1D1B; }
+#gh2.light.eye .sheet .btn.pri { background: #2F6B4D; color: #fff; }
+#gh2.light .ovbox, #gh2.light .board { background-color: #0B110E; }
+#gh2.light .scrim { background: rgba(0, 0, 0, .25); }
+#gh2.light .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px #1F2421 inset; }
+#gh2.light .sheet .pg { background: rgba(47, 111, 208, .1); color: #2F6FD0; }
+#gh2.light .ovbox { --ink: #F2F6F3; --ink-2: rgba(236, 243, 239, .66); --ink-3: rgba(236, 243, 239, .42); --edge: rgba(255, 255, 255, .1); --glass: rgba(14, 20, 17, .72); --leaf: #2BE08A; color: var(--ink); }
+#gh2.light .ovbox .btn { background: rgba(255, 255, 255, .08); }
+#gh2.light .ovbox .gl::after { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 38%); }
+#gh2.light .legend i { box-shadow: 0 0 0 1px rgba(0, 0, 0, .28) inset; }
+#gh2.light .stack .sh { background: rgba(255, 255, 255, .68); box-shadow: 0 0 0 1px rgba(0, 0, 0, .09) inset; }
+#gh2.dark .filter .note, #gh2.dark .ask > .note, #gh2.dark .inbox > .note { background: rgba(6, 10, 8, .58); padding: 3px 9px; border-radius: 8px; width: fit-content; }
+
+/* 精读正文里点高亮弹出的小卡片（挂在 #gh2 上，fixed 定位，位置由 JS 夹在窗口里） */
+#gh2 .mpop { position: fixed; z-index: 60; width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 520px); overflow: auto; padding: 12px 14px 12px; border-radius: 12px; background: rgba(14, 19, 17, .96); box-shadow: 0 0 0 1px var(--edge-hi) inset, 0 18px 50px -12px rgba(0, 0, 0, .75); font-size: 13px; line-height: 1.7; -webkit-app-region: no-drag; animation: gh2fade .12s ease-out; }
+#gh2 .mpop .mh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+#gh2 .mpop .mh .sp { flex: 1; }
+#gh2 .mpop .mdate { font-size: 11.5px; color: var(--ink-3); }
+#gh2 .mpop .mx { width: 24px; height: 24px; border-radius: 6px; font-size: 16px; line-height: 1; color: var(--ink-2); }
+#gh2 .mpop .mx:hover { background: rgba(255, 255, 255, .08); color: var(--ink); }
+#gh2 .mpop .mq { margin: 0 0 8px; font-weight: 600; color: var(--ink); white-space: pre-wrap; }
+#gh2 .mpop .mans { margin: 0 0 10px; padding: 8px 11px; border-radius: 9px; border-left: 3px solid var(--sky); background: rgba(127, 183, 255, .1); color: #CFE2FF; font-size: 13px; }
+#gh2 .mpop .mans > :first-child { margin-top: 0; }
+#gh2 .mpop .mans > :last-child { margin-bottom: 0; }
+#gh2 .mpop .mans p, #gh2 .mpop .mans li { color: inherit; }
+#gh2 .mpop .mnone { margin: 0 0 6px; font-size: 12.5px; color: var(--ink-3); }
+#gh2 .mpop .mquote { margin: 0 0 10px; padding: 4px 10px; border-left: 2px solid var(--edge-hi); color: var(--ink-2); font-size: 12.5px; }
+#gh2 .mpop .mact { display: flex; gap: 6px; flex-wrap: wrap; }
+#gh2 .mpop .mact .btn, #gh2 .mpop .mfollow .btn { padding: 5px 10px; font-size: 12px; }
+#gh2 .mpop .mfollow textarea { display: block; width: 100%; min-height: 64px; padding: 7px 9px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; font-size: 12.5px; resize: vertical; }
+#gh2 .mpop .mfollow .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 0; }
+#gh2 .mpop .mfollow .row .sp { flex: 1; }
+#gh2.eye .mpop { background: #23272A; --ink: #DCD8CD; --ink-2: rgba(220, 216, 205, .72); --ink-3: rgba(220, 216, 205, .52); color: var(--ink); }
+#gh2.light .mpop,
+#gh2.light.eye .mpop {
+  background: #FFFFFF;
+  --ink: #1F2421;
+  --ink-2: rgba(31, 36, 33, .72);
+  --ink-3: rgba(31, 36, 33, .52);
+  --edge: rgba(0, 0, 0, .1);
+  --edge-hi: rgba(0, 0, 0, .18);
+  color: #1F2421;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .12) inset, 0 18px 40px -14px rgba(0, 0, 0, .3);
+}
+#gh2.light.eye .mpop { background: #FAF7F0; --ink: #2A2E2B; color: #2A2E2B; }
+#gh2.light .mpop .mans, #gh2.light.eye .mpop .mans { color: #1F4E8C; background: rgba(127, 183, 255, .16); }
+#gh2 .qi.follow { margin-left: 22px; }
+
+/* 树管理 & 新建/编辑条目表单 & 精读正文内联编辑（T8） */
+#gh2 .tree-mgr { display: grid; gap: 8px; max-height: 280px; overflow: auto; }
+#gh2 .tree-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .tree-row input, #gh2 .tree-add input { flex: 1; min-width: 140px; padding: 6px 9px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; font-size: 13px; }
+#gh2 .tree-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--edge); }
+#gh2 .tree-colors { display: flex; gap: 4px; align-items: center; }
+#gh2 .tc-dot { width: 16px; height: 16px; border-radius: 50%; opacity: .55; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25) inset; }
+#gh2 .tc-dot[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--ink) inset; }
+#gh2 .crud-form { display: grid; gap: 10px; }
+#gh2 .crud-form label { display: grid; gap: 4px; align-items: stretch; cursor: default; font-size: 12px; color: var(--ink-2); }
+#gh2 .crud-form input { width: 100%; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; color: var(--ink); font-size: 13px; }
+#gh2 .crud-pair { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+#gh2 .crud-pdf-row { display: flex; gap: 8px; align-items: center; }
+#gh2 .crud-pdf-row input { flex: 1; }
+#gh2 .crud-lbl { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 6px; }
+#gh2 .md-ed { margin-top: 10px; }
+#gh2 .md-ed .ped { display: block; width: 100%; min-height: 360px; height: 55vh; resize: vertical; padding: 14px 16px; border-radius: 10px; background: rgba(0, 0, 0, .28); box-shadow: 0 0 0 1px var(--edge) inset; color: var(--ink); font: 13.5px/1.75 "Cascadia Mono", "JetBrains Mono", ui-monospace, Consolas, "Microsoft YaHei UI", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#gh2.light .md-ed .ped { background: rgba(255, 255, 255, .85); }
+
+/* 记忆脚手架 & 全库搜索 & 编组缩放（T9） */
+#gh2 .search-btn { background: rgba(255, 255, 255, .05); box-shadow: 0 0 0 1px var(--edge) inset; }
+#gh2 .search-btn kbd { font-size: 10px; padding: 2px 5px; }
+#gh2 .pstatus { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+#gh2 .toc-drawer { margin: 10px 0 14px; padding: 12px 14px; border-radius: 12px; max-height: 260px; overflow: auto; }
+#gh2 .toc-list { display: flex; flex-direction: column; gap: 3px; }
+#gh2 .toc-list button { text-align: left; padding: 4px 8px; border-radius: 6px; font-size: 12.5px; color: var(--ink-2); }
+#gh2 .toc-list button:hover { background: rgba(255, 255, 255, .08); color: var(--ink); }
+#gh2 .toc-h2 { font-weight: 600; color: var(--ink); }
+#gh2 .toc-h3 { padding-left: 20px !important; font-size: 12px; }
+#gh2 .scaffold-box { display: grid; gap: 10px; font-size: 12.5px; }
+#gh2 .scaffold-box b { display: block; color: var(--leaf); margin-bottom: 4px; }
+#gh2 .scaffold-box ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+#gh2 .gsearch { display: grid; gap: 10px; }
+#gh2 .gsearch input[type=search] { width: 100%; padding: 9px 12px; border-radius: 10px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; font-size: 14px; }
+#gh2 .gs-list { display: grid; gap: 6px; max-height: 360px; overflow: auto; }
+#gh2 .gs-item { text-align: left; padding: 9px 12px; border-radius: 10px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; display: grid; gap: 3px; }
+#gh2 .gs-item:hover, #gh2 .gs-item.active { background: rgba(43, 224, 138, .12); box-shadow: 0 0 0 1px var(--leaf) inset; }
+#gh2 .gs-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+#gh2 .gs-top b { font-size: 13.5px; }
+#gh2 .gs-top small { font-size: 11.5px; color: var(--ink-3); }
+#gh2 .gs-item p { margin: 0; font-size: 12px; color: var(--ink-2); }
+#gh2 .zone-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+#gh2 .zone-drag { cursor: move; font-weight: 600; font-size: 12.5px; padding: 2px 4px; flex: 1; }
+#gh2 .zone-tools { display: flex; gap: 4px; }
+#gh2 .zone-tools button { width: 22px; height: 22px; border-radius: 6px; background: rgba(0, 0, 0, .35); color: var(--ink-2); font-size: 12px; line-height: 1; }
+#gh2 .zone-tools button:hover { color: var(--ink); background: rgba(0, 0, 0, .6); }
+
+/* 首次引导弹窗与自定义词汇输入框 */
+#gh2 .onboard-bg { z-index: 80; background: rgba(6, 10, 8, .72); backdrop-filter: blur(8px); }
+#gh2 .onboard { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; padding: 24px 26px 20px; border-radius: 16px; background: #101714; box-shadow: 0 0 0 1px var(--edge-hi) inset, 0 28px 80px -20px rgba(0, 0, 0, .8); color: var(--ink); }
+#gh2.light .onboard { background: #FFFFFF; color: var(--ink); }
+#gh2 .onboard h2 { margin: 0 0 6px; font-size: 20px; }
+#gh2 .onboard .lead { margin: 0 0 18px; color: var(--ink-2); font-size: 13.5px; line-height: 1.6; }
+#gh2 .ob-sec { margin-bottom: 18px; }
+#gh2 .ob-sec h3 { margin: 0 0 6px; font-size: 14px; }
+#gh2 .ob-sec .note { margin: 0 0 8px; }
+#gh2 .ob-path { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--edge); }
+#gh2 .ob-path code { flex: 1; font-size: 12.5px; word-break: break-all; }
+#gh2 .ob-more { margin-top: 8px; font-size: 12px; color: var(--ink-2); text-decoration: underline; }
+#gh2 .ob-presets { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+#gh2 .ob-err { margin: 0 0 10px; color: var(--rose); font-size: 13px; }
+#gh2 .ob-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+#gh2 .custom-vocab input { width: 140px; padding: 5px 9px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--edge); color: var(--ink); font-size: 13px; }
+
+/* 5 档性能与画质分级（T4） */
+#gh2 .perf-banner { display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; margin-bottom: 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--edge); }
+#gh2 .perf-banner b { font-size: 13.5px; color: var(--leaf); }
+#gh2 .perf-banner small { font-size: 12px; color: var(--ink-2); }
+#gh2 .perf-cards { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 10px; }
+
+#gh2.perf-ultra-low *, #gh2.perf-ultra-low *::before, #gh2.perf-ultra-low *::after { transition: none !important; animation: none !important; }
+#gh2.perf-ultra-low .gl, #gh2.perf-ultra-low .panel { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(12, 17, 15, .96) !important; box-shadow: 0 0 0 1px var(--edge) inset !important; }
+#gh2.perf-ultra-low.light .gl, #gh2.perf-ultra-low.light .panel { background: #FFFFFF !important; }
+#gh2.perf-ultra-low .gl::before, #gh2.perf-ultra-low .gl::after { display: none !important; }
+
+#gh2.perf-low .gl, #gh2.perf-low .panel { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(13, 19, 16, .88); }
+#gh2.perf-low.light .gl, #gh2.perf-low.light .panel { background: rgba(255, 255, 255, .92); }
+#gh2.perf-low .gl::before { display: none !important; }
+
+#gh2.perf-ultra .gl { box-shadow: 0 0 0 1px var(--edge-hi) inset, 0 1px 0 rgba(255, 255, 255, .24) inset, 0 22px 48px -20px rgba(0, 0, 0, .78); }
+#gh2.perf-ultra .pc, #gh2.perf-ultra .opt { transition: transform .16s cubic-bezier(.22, 1, .36, 1), background-color .16s ease; will-change: transform; }
+#gh2.perf-ultra .pc:hover, #gh2.perf-ultra .opt:hover { transform: translateY(-1px); }
+
+/* 想法与草稿 & 横向对比矩阵（T10） */
+#gh2 .drafts-wrap { display: grid; gap: 12px; }
+#gh2 .draft-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: rgba(43, 224, 138, .12); box-shadow: 0 0 0 1px rgba(43, 224, 138, .32) inset; font-size: 13px; }
+#gh2 .drafts-layout { display: grid; grid-template-columns: 280px 1fr; gap: 14px; align-items: start; }
+#gh2 .draft-list { padding: 12px; border-radius: 14px; display: grid; gap: 10px; }
+#gh2 .draft-list input[type=search], #gh2 .cmp-side input[type=search] { width: 100%; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; font-size: 13px; }
+#gh2.light .draft-list input[type=search], #gh2.light .cmp-side input[type=search] { background: rgba(0, 0, 0, .04); }
+#gh2 .draft-new-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#gh2 .draft-items { display: grid; gap: 6px; max-height: 62vh; overflow: auto; }
+#gh2 .draft-item { text-align: left; padding: 9px 10px; border-radius: 10px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; display: grid; gap: 4px; }
+#gh2 .draft-item.active, #gh2 .draft-item:hover { background: rgba(43, 224, 138, .12); box-shadow: 0 0 0 1px var(--leaf) inset; }
+#gh2 .draft-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-3); }
+#gh2 .draft-kind { display: inline-block; padding: 1px 6px; border-radius: 6px; background: rgba(127, 183, 255, .16); color: var(--sky, #7FB7FF); font-size: 11px; font-weight: 600; }
+#gh2.light .draft-kind { color: #1F4E8C; }
+#gh2 .draft-pane { padding: 16px 18px; border-radius: 14px; display: grid; gap: 12px; min-height: 360px; }
+#gh2 .draft-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+#gh2 .draft-head h2 { margin: 4px 0 2px; font-size: 18px; }
+#gh2 .draft-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#gh2 .draft-trees { display: flex; gap: 6px; flex-wrap: wrap; }
+#gh2 .draft-ask { padding: 10px 12px; border-radius: 10px; display: grid; gap: 8px; box-shadow: 0 0 0 1px var(--leaf) inset; }
+#gh2 .draft-ask blockquote { margin: 0; padding: 4px 10px; border-left: 3px solid var(--leaf); color: var(--ink-2); font-size: 12.5px; }
+#gh2 .draft-ask-form { display: grid; gap: 8px; }
+#gh2 .draft-ask-form textarea { width: 100%; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--edge) inset; color: var(--ink); font-size: 13px; }
+#gh2.light .draft-ask-form textarea { background: rgba(0, 0, 0, .04); }
+#gh2 .draft-md { line-height: var(--lh); font-size: var(--fs); user-select: text; cursor: text; }
+
+#gh2 .cmp-layout { display: grid; grid-template-columns: 290px 1fr; gap: 14px; align-items: start; }
+#gh2 .cmp-side { padding: 12px; border-radius: 14px; display: grid; gap: 10px; }
+#gh2 .cmp-filters { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+#gh2 .cmp-filters select { padding: 6px 8px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--edge); color: var(--ink); font-size: 12.5px; }
+#gh2 .cmp-meta { display: flex; justify-content: space-between; align-items: center; }
+#gh2 .cmp-checks { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+#gh2 .cmp-chk { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: 9px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; cursor: pointer; }
+#gh2 .cmp-chk.active { box-shadow: 0 0 0 1px var(--leaf) inset; background: rgba(43, 224, 138, .10); }
+#gh2 .cmp-chk span { display: grid; gap: 2px; min-width: 0; }
+#gh2 .cmp-chk b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gh2 .cmp-chk small { font-size: 11px; color: var(--ink-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#gh2 .cmp-main { padding: 14px; border-radius: 14px; min-width: 0; }
+#gh2 .cmp-scroll { overflow-x: auto; }
+#gh2 .cmp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.6; }
+#gh2 .cmp-table th, #gh2 .cmp-table td { padding: 9px 10px; border-bottom: 1px solid var(--edge); vertical-align: top; text-align: left; min-width: 140px; }
+#gh2 .cmp-table th { font-weight: 600; color: var(--ink-2); white-space: nowrap; background: var(--panel-2); }
+#gh2 .cmp-paper { text-align: left; color: var(--leaf); display: grid; gap: 2px; }
+#gh2 .cmp-paper:hover b { text-decoration: underline; }
+#gh2 .cmp-paper small { font-size: 11px; color: var(--ink-3); }
+#gh2 .btn.danger { color: var(--rose, #FF8A7A); box-shadow: 0 0 0 1px rgba(255, 138, 122, .45) inset; }
+
+@media (max-width: 960px) {
+  #gh2 .drafts-layout, #gh2 .cmp-layout { grid-template-columns: 1fr; }
+}
+
+/* 3D 知识树视图（Kew Oak × Active Theory） */
+#gh2 .kt-wrap { position: relative; flex: 1; min-height: 360px; border-radius: 12px; overflow: hidden; margin-top: 6px; background: radial-gradient(80% 70% at 50% 45%, #071915, #030607); color: #F2F6F3; }
+#gh2 .kt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#gh2 .kt-canvas:active { cursor: grabbing; }
+#gh2 .kt-nav { position: absolute; left: 12px; top: 12px; z-index: 2; display: flex; flex-direction: column; gap: 3px; padding: 7px; border-radius: 12px; max-width: 190px; background: rgba(10, 16, 14, .72); color: #F2F6F3; }
+#gh2 .kt-nav button { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 8px; font-size: 12px; color: rgba(242, 246, 243, .72); text-align: left; }
+#gh2 .kt-nav button:hover { background: rgba(255, 255, 255, .08); color: #F2F6F3; }
+#gh2 .kt-nav button[aria-pressed="true"] { background: rgba(43, 224, 138, .18); color: #2BE08A; font-weight: 600; }
+#gh2 .kt-nav i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+#gh2 .kt-nav span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gh2 .kt-nav small { font-size: 10.5px; opacity: .65; font-variant-numeric: tabular-nums; }
+#gh2 .kt-card { position: absolute; right: 12px; top: 12px; z-index: 2; width: min(290px, calc(100% - 24px)); padding: 13px 15px; border-radius: 14px; display: grid; gap: 7px; background: rgba(11, 18, 16, .84); color: #F2F6F3; }
+#gh2 .kt-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#gh2 .kt-card-head .btn { padding: 3px 8px; font-size: 13px; color: #F2F6F3; }
+#gh2 .kt-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; font-weight: 600; }
+#gh2 .kt-card h3 { margin: 0; font-size: 14.5px; line-height: 1.4; }
+#gh2 .kt-card p { margin: 0; font-size: 12px; color: rgba(242, 246, 243, .72); line-height: 1.5; }
+#gh2 .kt-card-foot { display: flex; justify-content: flex-end; margin-top: 2px; }
+#gh2 .kt-bar { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: rgba(10, 16, 14, .78); color: #F2F6F3; }
+#gh2 .kt-bar .btn { color: #F2F6F3; }
+#gh2 .kt-bar .btn.pri { color: #02140A; }
+#gh2 .kt-bar input[type=range] { flex: 1; min-width: 110px; accent-color: #2BE08A; appearance: auto; }
+#gh2 .kt-bar output { font-size: 11.5px; color: rgba(242, 246, 243, .78); min-width: 92px; font-variant-numeric: tabular-nums; }
+#gh2 .kt-zoom { display: flex; gap: 4px; align-items: center; }
+
+/* 手动精读结算 */
+#gh2 .vc-bg { position:fixed; inset:0; z-index:90; overflow:auto; display:grid; place-items:center; background:radial-gradient(ellipse at 30% 49%, #233d47 0%, #101e2a 24%, #080e1a 56%, #050910 94%); color:#fbf6e9; -webkit-app-region:no-drag; }
+#gh2 .vc-stage { display:grid; grid-template-columns: minmax(0,1.06fr) minmax(0,1fr); gap:4vw; align-items:center; width:min(1140px,92vw); padding-block:36px; }
+#gh2 .vc-art { display:grid; place-items:center; min-width:0; }
+#gh2 .vc-art canvas { width:100%; max-height:76vh; object-fit:contain; }
+#gh2 .vc-papers { margin:0; padding-left:18px; max-height:18vh; overflow:auto; font-size:15px; line-height:1.75; color:#f5f1e9; }
+#gh2 .vc-bg[data-scene="eclipse"] { background:radial-gradient(ellipse at 30% 49%, #3c241f,#100e18 60%); }
+#gh2 .vc-bg[data-scene="wildrune"] { background:radial-gradient(ellipse at 30% 49%, #233345,#0b1022 57%,#070914); }
+#gh2 .vc-card { display:grid; gap:20px; min-width:0; text-align:left; }
+#gh2 .vc-badge { font-size:13px; letter-spacing:.24em; color:#95dbd7; display:flex; align-items:center; gap:14px; }
+#gh2 .vc-badge::before { content:""; width:38px; height:1px; background:currentColor; }
+#gh2 .vc-card h2 { font:600 clamp(26px,2.9vw,44px)/1.38 "思源宋体","Songti SC",SimSun,serif; color:#fff6e4; text-wrap:balance; overflow-wrap:anywhere; margin:0; }
+#gh2 .vc-sub { font-size:15px; color:#c1cfda; line-height:1.8; margin:0; }
+#gh2 .vc-stats { display:flex; flex-wrap:wrap; border-block:1px solid #b8d8df38; padding:20px 0; gap:16px; }
+#gh2 .vc-stat { flex:1 1 72px; display:grid; gap:7px; }
+#gh2 .vc-stat b { color:#ffe9c6; font:normal clamp(22px,2.4vw,36px)/1.15 Georgia,serif; font-variant-numeric:tabular-nums; }
+#gh2 .vc-stat span { font-size:12px; color:#adbfcc; }
+#gh2 .vc-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+#gh2 .vc-actions .btn, #gh2 .vc-skip { color:#e1edee; background:#ffffff0b; border:1px solid #ffffff26; border-radius:30px; padding:10px 18px; }
+#gh2 .vc-actions .btn.pri { background:#c5f3df; color:#0a221c; }
+#gh2 .vc-actions .btn:hover, #gh2 .vc-skip:hover { box-shadow:0 0 0 1px #d6fcfa; }
+#gh2 .vc-skip { z-index:2; position:absolute; top:20px; right:24px; font-size:13px; }
+@media(max-width:800px){
+  #gh2 .vc-stage { grid-template-columns:1fr; width:min(500px,88vw); gap:0; }
+  #gh2 .vc-art canvas { max-height:35vh; }
+}
+#gh2 .kt-wrap { background:radial-gradient(ellipse at 52% 39%, #173433, #0b2024 37%, #050c12 78%); isolation:isolate; }
+#gh2 .kt-wrap.kt-large { position:fixed; inset:0; z-index:40; border-radius:0; margin:0; }
+#gh2 .kt-nav { max-height:calc(100% - 128px); overflow:auto; scrollbar-width:thin; }
+#gh2 .kt-expand { position:absolute; top:14px; right:14px; border:1px solid #caeae735; color:#cfe7dd; background:#0a151bd9; border-radius:20px; padding:7px 15px; font-size:12px; }
+#gh2 .kt-card { top:62px; max-height:calc(100% - 160px); overflow:auto; }
+#gh2 .kt-bar { background:#081619df; border:1px solid #c0ebdb24; }
+#gh2:not(.light) .setbody:has(.styles) { background:rgba(7,13,15,.74); border-radius:14px; padding:12px 16px 40px; }
+#gh2:not(.light) .wall[data-art="wildrune"] ~ .win { background:rgba(4,7,11,.24); }
+
+#gh2 .styles.cards2 { grid-template-columns: repeat(auto-fit,minmax(min(100%,165px),1fr)); }
+#gh2 .styles.cards2 .st { padding: 9px 9px 13px; border-radius: 11px; }
+#gh2 .styles.cards2 .opt canvas:not(.none) { aspect-ratio: 16/9; height: auto; border-radius: 6px; }
+#gh2 .styles.cards2 .st b, #gh2 .styles.cards2 .st small { padding-inline: 3px; }
+#gh2:has(.style-preview[open]) .win { visibility: hidden; }
+#gh2 .style-preview[open] { visibility: visible; display: flex; align-items: center; gap: 12px; position: fixed; inset: auto 0 6vh; margin: auto; border: 1px solid #ffffff38; color: #f5f4ee; border-radius: 40px; background: #080916e6; padding: 6px 12px; font-size: 14px; }
+#gh2 .style-preview::backdrop { background: transparent; }
+#gh2 .style-preview button { color: inherit; padding: 7px 10px; border-radius: 20px; }
+#gh2 .style-preview button:hover { background: #ffffff22; }
+
+#gh2:has(.kt-large) .home > .gp { backdrop-filter:none; transform:none; }
+#gh2 .vc-actions .btn:disabled { opacity:.45; cursor:default; }
+#gh2 .styles.cards2 .st small { color:var(--ink-2); }
+
+#gh2 .kt-wrap { container-type:inline-size; }
+#gh2 .kt-card, #gh2 .kt-nav { background:rgba(6,16,22,.91); }
+@container (max-width: 745px) {
+  #gh2 .kt-nav { flex-direction:row; right:115px; overflow-x:auto; max-width:none; padding:4px; }
+  #gh2 .kt-nav button { flex:none; max-width:156px; }
+  #gh2 .kt-bar { gap:6px; padding:6px 8px; }
+  #gh2 .kt-bar .btn { padding:5px 7px; font-size:12px; }
+  #gh2 .kt-bar output { min-width:auto; }
+  #gh2 .kt-zoom { margin-left:auto; }
+}
+#gh2 .wall { pointer-events:none; user-select:none; }
+#gh2.light .wall[data-art="wildrune"]:not(.flat) .bgc { display:block; }
+#gh2 .wall[data-art="wildrune"][data-still] .bgc { display:none; }
+#gh2 .wall[data-report] { z-index:88; }
+#gh2 .vc-bg[data-scene="wildrune"] { background:linear-gradient(90deg,transparent 10%,#0b102540 35%,#080e21f0 63%); }
+#gh2 .wall[data-art="wildrune"] ~ .win .panel[data-wg] { background:rgba(6,12,28,.16); }
+#gh2.light .wall[data-art="wildrune"] ~ .win :is(.panel,.gl)[data-wg] { background:rgba(252,253,249,.35); }
+@media(max-width:800px) {
+  #gh2 .vc-bg[data-scene="wildrune"] { background:#0a1127d9; }
+}
+#gh2 .wall[data-art="wildrune"][data-still] { background:#0e1229 url('./rune-dark.webp') center / 100% 100% no-repeat; }
+#gh2.light .wall[data-art="wildrune"][data-still] { background:#eaf5ee url('./rune-light.webp') center / 100% 100% no-repeat; }
+#gh2 .wall[data-art="wildrune"][data-still][data-report] { background:#071020 url(./metal-rune.png) 8% center / auto 65% no-repeat; }
+#gh2 .wall[data-art="wildrune"] ~ .win .filter { background:rgba(8,14,26,.84); border-radius:11px; padding:6px; }
+#gh2.light .wall[data-art="wildrune"] ~ .win .filter { background:rgba(255,255,251,.89); }
+#gh2.light .wall[data-art="wildrune"] ~ .win .btn.pri { background:#126444; color:#fff; }
+#gh2 .wall[data-art="wildrune"] ~ .win .bar { background:rgba(8,12,22,.81); }
+#gh2.light .wall[data-art="wildrune"] ~ .win .bar { background:rgba(249,251,246,.87); }
+#gh2 .wall[data-art="wildrune"] ~ .win :is(.gp header span,.bar .sub,.filter .note) {color:var(--ink-2);}
+#gh2 .wall[data-art="wildrune"][data-still]::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#11152b66,transparent 24% 76%,#11152b66); }
+#gh2.light .wall[data-art="wildrune"][data-still]::after { background:linear-gradient(90deg,#eaf5ee66,transparent 24% 76%,#eaf5ee66); }

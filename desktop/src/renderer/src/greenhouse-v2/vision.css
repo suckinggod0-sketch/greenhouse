@@ -1,0 +1,129 @@
+#gh2 .wall[data-art="wildrune"]~.win .home .gp:has(.hexcore) {background:transparent;box-shadow:none;backdrop-filter:none;padding:0}
+#gh2 .gp:has(.hexcore) header{min-height:36px}
+#gh2 .home .gp:has(.hexcore) .hexcore{background-color:transparent}
+#gh2 .hexcore .vision-scene {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#gh2 .gp .hexcore:not(.rune-full){margin:0}
+#gh2 .hexcore[data-light="true"]{--rune-action:#f4fbffe6;--rune-ink:#182d49;--rune-edge:#d6ecfba3}
+#gh2 .hexcore[data-light="false"]{--rune-action:#18233fe6;--rune-edge:#bed1ff2b}
+#gh2.light .wall[data-art="wildrune"]~.win{--ink:#142743;--ink-2:#364966;--ink-3:#4a6075;--edge:#3c648418;--leaf:#086357;--panel:#f9fcfff2}
+#gh2.dark .wall[data-art="wildrune"]~.win{--ink-2:#c6d6ea;--ink-3:#b5c3d8;--leaf:#78e5d3}
+#gh2 .wall[data-art="wildrune"]~.win .gp header span{color:var(--ink-2)}
+#gh2 .bartools{display:flex;align-items:center;gap:8px}
+#gh2 .theme-now svg{width:16px;height:16px;vertical-align:middle}
+#gh2 .theme-now button{display:flex;align-items:center;gap:6px}
+#gh2 .rootbar span{color:var(--ink-2)}
+#gh2 .home .hs {padding-right:2px}
+@media(max-width:1230px){
+ #gh2 .win{grid-template-columns:185px minmax(0,1fr)}
+ #gh2 .home{grid-template-columns:minmax(0,1fr) 274px;padding:15px;gap:12px}
+ #gh2 .gp:has(.hexcore) header>span{display:none}
+ #gh2 .hs .stats{gap:5px}
+}
+@media(max-width:1040px){
+ #gh2 .home:has(.hexcore){display:flex;flex-direction:column;min-height:0}
+ #gh2 .gp:has(.hexcore){min-height:max(440px,calc(100dvh - 98px));flex:none}
+ #gh2 .gp:has(.hexcore)~.hs{overflow:visible;flex:none;display:grid;grid-template-columns:1fr 1fr}
+ #gh2 .bar .sub{display:none}
+ #gh2 .bar .seg2 button{padding:5px 8px}
+}
+@media(max-width:745px){
+ #gh2 .win:has(.home){grid-template-columns:1fr}
+ #gh2 .win:has(.home) .side{display:none}
+ #gh2 .bar:has(.theme-now){padding:9px 10px;gap:5px}
+ #gh2 .bar .bartools{margin-left:auto;gap:4px}
+ #gh2 .bar .theme-now button{font-size:0;gap:0;padding:6px}
+ #gh2 .bartools .seg2{margin:0}
+ #gh2 .home .gp header h2{font-size:14px}
+ #gh2 .home:has(.hexcore){padding:10px}
+ #gh2 .gp:has(.hexcore)~.hs{grid-template-columns:1fr}
+}
+@media(max-width:439px){
+ #gh2 .bar:has(.theme-now) .bartools .seg2 button{font-size:11.5px;padding:5px}
+ #gh2 .bar:has(.theme-now) .bartools .theme-now button{font-size:0}
+ #gh2 .bar:has(.theme-now) h1{font-size:15px}
+ #gh2 .bar:has(.theme-now) .bartools{flex-shrink:0}
+}
+#gh2:has(.wall[data-art="wildrune"][data-still]) .home .gp:has(.hexcore) {background:transparent!important;box-shadow:none!important}
+#gh2 .hexcore.rune-full:not(:has(.vision-scene)) {background:var(--rune-surface)}
+#gh2 .hexcore img{object-fit:contain}
+
+/* The compositor owns each pane's tint, refraction and blur exactly once. */
+#gh2 .wall[data-bg="webgl"]:not([data-still]) ~ .win {background:transparent}
+#gh2 .setbody.glass-settings {padding:14px 18px 36px;border-radius:16px;scrollbar-width:thin;scrollbar-color:var(--edge-hi) transparent}
+#gh2:not(.light) .setbody.glass-settings:has(.styles) {background:rgba(165,214,226,.055)}
+#gh2 .wall[data-bg="webgl"]:not([data-still]) ~ .win :is(.side,.bar,.setnav,.glass-settings,.hs .panel)[data-wg] {
+  background:linear-gradient(155deg,rgba(236,251,255,.064),rgba(218,247,252,.016) 46%,rgba(237,249,255,.042));
+  backdrop-filter:none;
+  box-shadow:inset 0 0 0 1px var(--edge);
+}
+#gh2 .side[data-wg],#gh2 .bar[data-wg]{border-color:transparent}
+#gh2 .setnav[data-wg]::after{content:none}
+#gh2 .glass-settings .rows.gl {background:var(--panel-2);box-shadow:0 0 0 1px var(--edge) inset;backdrop-filter:none}
+#gh2 .glass-settings .rows.gl::after{content:none}
+#gh2.dark .win .setp,#gh2.dark .side {
+  --ink-2:#d6e2e7;--ink-3:#b7c7cd;
+}
+#gh2 .styles .opt.st:disabled {cursor:not-allowed;box-shadow:0 0 0 1px var(--edge) inset}
+#gh2 .styles .opt.st:disabled canvas{filter:saturate(.28);opacity:.6}
+#gh2 .styles .opt.st:disabled small{color:var(--ink-2)}
+#gh2 .styles .opt.st:disabled:hover{transform:none}
+#gh2 .setbody.glass-settings .perf-banner small{overflow-wrap:anywhere}
+#gh2 .setp .glass-settings{min-width:0}
+
+#gh2.light .setp,#gh2.light .side,#gh2.light .bar{--ink-2:#334960;--ink-3:#42566a}
+#gh2.light .glass-settings {--leaf:#086357}
+#gh2 .bar .sub{color:var(--ink-2)}
+#gh2 .seg2 button:disabled {opacity:.58;cursor:not-allowed}
+#gh2 .setview:has(.glass-settings){padding-bottom:14px}
+#gh2 .glass-settings .styles.cards2{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+#gh2 .glass-settings .perf-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+#gh2 .glass-settings .perf-cards button{display:flex;flex-direction:column;justify-content:flex-start}
+#gh2 .glass-settings .perf-cards .opt b{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:space-between;width:100%}
+#gh2 .glass-settings .perf-cards b .tag{margin-left:0}
+@media (max-width:900px) {
+ #gh2 .setview .setp {grid-template-rows:auto minmax(0,1fr)}
+ #gh2 .setview .setnav{padding:8px;gap:4px}
+ #gh2 .setview .setnav .search{margin:0}
+ #gh2 .setview .setnav .nav{width:auto;padding:5px 8px}
+ #gh2 .setview .setbody.glass-settings {padding:12px}
+}
+@media (max-width:745px) {
+ #gh2 .win:has(.setview){grid-template-columns:minmax(0,1fr)}
+ #gh2 .win:has(.setview) .side{display:none}
+ #gh2 .setview:has(.glass-settings){padding:10px}
+ #gh2 .setview .setp {gap:8px}
+ #gh2 .setview .glass-settings .rows .row {gap:6px}
+ #gh2 .setview .glass-settings input[type=range]{max-width:calc(100% - 60px)}
+ #gh2 .setview .glass-settings .rows .row .t{min-width:0;flex-basis:100%}
+}
+
+#gh2.light .wall[data-bg="webgl"]:not([data-still]) .bgc{display:block}
+#gh2 .bar .compact-home{display:none}
+@media(max-width:745px){
+ #gh2 .bar .compact-home{display:inline-flex}
+ #gh2 .setview .setnav{max-height:28vh;overflow-y:auto}
+ #gh2 .setview .setnav .search{width:100%;margin:0}
+ #gh2 .setview .setnav .nav{font-size:12px}
+ #gh2 .setview .setbody .swatches{flex-wrap:wrap}
+}
+
+#gh2 .nav-toggle,#gh2 .nav-veil{display:none}
+@media(max-width:745px){
+  #gh2 .win {grid-template-columns:minmax(0,1fr)}
+  #gh2 .win .side {display:none}
+  #gh2 .win .side[data-nav=true] {display:flex;position:absolute;inset:0 auto 0 0;width:min(265px,88vw);z-index:32;padding-top:48px;background:var(--panel);backdrop-filter:blur(24px)}
+  #gh2 .win .nav-toggle {display:block;position:absolute;top:9px;left:6px;z-index:33;color:var(--ink);width:32px;height:32px;border-radius:8px;background:var(--panel-2);-webkit-app-region:no-drag}
+  #gh2 .win .nav-veil {display:block;position:absolute;inset:0;z-index:31;background:#080d213d}
+  #gh2 .main .bar {padding-left:42px}
+  #gh2 .main .bar .sub {display:none}
+  #gh2 .main .bar h1 {white-space:nowrap}
+}
+@media(max-width:415px) {
+  #gh2 .main .bar:has(.theme-now) h1{display:none}
+  #gh2 .main .bar:has(.theme-now) {padding-right:4px}
+}
+@media(max-width:745px){
+  #gh2 .win .side[data-nav=true] {background:#151e32!important; color:#edf4ff}
+  #gh2.light .win .side[data-nav=true] {background:#f4f7fd!important; color:#172c45}
+}
+#gh2 .cmp-table td .cmp-paper[title] {font-size:12px;margin-top:6px}

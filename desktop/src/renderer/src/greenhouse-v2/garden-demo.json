@@ -1,0 +1,458 @@
+{
+  "root": "虚构植物观察示例",
+  "exists": true,
+  "today": "2026-12-01",
+  "trees": [
+    {
+      "id": "ai",
+      "name": "温室植物",
+      "color": "#2BE08A"
+    },
+    {
+      "id": "humor",
+      "name": "林地物候",
+      "color": "#F2C27B"
+    },
+    {
+      "id": "phd",
+      "name": "观察工具",
+      "color": "#7FB7FF"
+    }
+  ],
+  "papers": [
+    {
+      "id": "论文/Seedlight",
+      "kind": "paper",
+      "short": "Seedlight",
+      "title": "窗台上三盆薄荷的光照记录",
+      "en": "Fictional garden exercise 1",
+      "year": 2025,
+      "venue": "虚构教材 · 植物观察练习",
+      "trees": [
+        "ai"
+      ],
+      "pdf": "demo-0.pdf",
+      "kw": [
+        "光照",
+        "叶片",
+        "自然观察"
+      ],
+      "links": [
+        {
+          "to": "论文/Moss",
+          "raw": "Moss",
+          "why": "同一机制"
+        },
+        {
+          "to": "论文/Fern Log",
+          "raw": "Fern Log",
+          "why": "结论一致"
+        }
+      ],
+      "body": "",
+      "added": "2026-05-01"
+    },
+    {
+      "id": "论文/Sprout 2023",
+      "kind": "paper",
+      "short": "Sprout 2023",
+      "title": "雨后叶片的水滴停留时间",
+      "en": "Fictional garden exercise 2",
+      "year": 2023,
+      "venue": "虚构教材 · 植物观察练习",
+      "trees": [
+        "ai"
+      ],
+      "pdf": "demo-1.pdf",
+      "kw": [
+        "叶片",
+        "湿度",
+        "自然观察"
+      ],
+      "links": [
+        {
+          "to": "论文/Pollen 2021",
+          "raw": "Pollen 2021",
+          "why": "同一理论"
+        }
+      ],
+      "body": "",
+      "added": "2026-05-02"
+    },
+    {
+      "id": "论文/Fern Log",
+      "kind": "paper",
+      "short": "Fern Log",
+      "title": "蕨类的新叶朝向",
+      "en": "Fictional garden exercise 3",
+      "year": 2024,
+      "venue": "虚构教材 · 植物观察练习",
+      "trees": [
+        "ai"
+      ],
+      "pdf": "demo-2.pdf",
+      "kw": [
+        "湿度",
+        "苔藓",
+        "自然观察"
+      ],
+      "links": [],
+      "body": "",
+      "added": "2026-05-03"
+    },
+    {
+      "id": "论文/Moss",
+      "kind": "paper",
+      "short": "Moss",
+      "title": "苔藓在不同遮阴条件下的覆盖变化",
+      "en": "Fictional garden exercise 4",
+      "year": null,
+      "venue": "虚构教材 · 植物观察练习",
+      "trees": [
+        "ai"
+      ],
+      "pdf": "demo-3.pdf",
+      "kw": [
+        "苔藓",
+        "物候",
+        "自然观察"
+      ],
+      "links": [],
+      "body": "",
+      "added": "2026-05-04"
+    },
+    {
+      "id": "论文/Birch 2010",
+      "kind": "paper",
+      "short": "Birch 2010",
+      "title": "白桦林的春季物候",
+      "en": "Fictional garden exercise 5",
+      "year": 2010,
+      "venue": "虚构教材 · 植物观察练习",
+      "trees": [
+        "humor"
+      ],
+      "pdf": "",
+      "kw": [
+        "物候",
+        "花粉",
+        "自然观察"
+      ],
+      "links": [],
+      "body": "",
+      "added": "2026-05-05"
+    },
+    {
+      "id": "论文/Pollen 2021",
+      "kind": "paper",
+      "short": "Pollen 2021",
+      "title": "花粉收集器与花期观察",
+      "en": "Fictional garden exercise 6",
+      "year": 2021,
+      "venue": "虚构教材 · 植物观察练习",
+      "trees": [
+        "ai",
+        "humor"
+      ],
+      "pdf": "demo-5.pdf",
+      "kw": [
+        "花粉",
+        "光照",
+        "自然观察"
+      ],
+      "links": [
+        {
+          "to": "论文/Birch 2010",
+          "raw": "Birch 2010",
+          "why": "方法可借"
+        }
+      ],
+      "body": "",
+      "added": "2026-05-06"
+    }
+  ],
+  "readings": [
+    {
+      "id": "精读/Seedlight-第1次-观察员甲",
+      "kind": "reading",
+      "paper": "论文/Seedlight",
+      "paperName": "Seedlight",
+      "round": 1,
+      "by": "观察员甲",
+      "date": "2026-05-10",
+      "links": [],
+      "checked": [
+        0,
+        1,
+        2
+      ],
+      "md": "# 第 1 次精读\n\n## 核心观点\n靠窗的薄荷长出了更多新叶。这里只演示如何记录观察，数据为虚构。\n\n## 研究问题\n每天多照一小时光，薄荷会发出更多新叶吗？\n\n## 理论机制\n光照与植物生长\n\n## 研究一览\n给花盆编号，记录每天的新叶数。\n\n## 结果\n一号盆多出两片新叶。\n\n## 发现\n还没有对照温度。\n\n## 研究假设\n换一个朝向再观察一周。"
+    },
+    {
+      "id": "精读/Seedlight-第2次-观察员乙",
+      "kind": "reading",
+      "paper": "论文/Seedlight",
+      "paperName": "Seedlight",
+      "round": 2,
+      "by": "观察员乙",
+      "date": "2026-05-11",
+      "links": [],
+      "checked": [],
+      "md": "# 第 2 次精读\n\n## 核对清单\n- [x] 编号\n- [x] 日期\n- [ ] RQ2 光照时间\n- [ ] 温度\n- [ ] 叶片计数"
+    },
+    {
+      "id": "精读/Sprout 2023-第1次-观察员甲",
+      "kind": "reading",
+      "paper": "论文/Sprout 2023",
+      "paperName": "Sprout 2023",
+      "round": 1,
+      "by": "观察员甲",
+      "date": "2026-05-12",
+      "links": [],
+      "checked": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "md": "# 第 1 次精读\n\n## 三句话\n幼叶上的水滴先滑落。比较同一植株上的两片叶子。下一次记录叶面角度。\n\n## 观察\n从雨停时开始计时。\n\n## 局限\n样本数量少。\n\n## 复习\n记录天气。"
+    },
+    {
+      "id": "精读/Fern Log-第1次-观察员甲",
+      "kind": "reading",
+      "paper": "论文/Fern Log",
+      "paperName": "Fern Log",
+      "round": 1,
+      "by": "观察员甲",
+      "date": "2026-05-13",
+      "links": [],
+      "checked": [],
+      "md": "# 第 1 次精读\n\n## 核心观点\n示例展示如何观察窗边的新叶。\n\n## 方法\n每天同一时间拍一张照片。"
+    },
+    {
+      "id": "精读/Moss-第1次-观察员甲",
+      "kind": "reading",
+      "paper": "论文/Moss",
+      "paperName": "Moss",
+      "round": 1,
+      "by": "观察员甲",
+      "date": "2026-05-14",
+      "links": [],
+      "checked": [
+        0
+      ],
+      "md": "# 第 1 次精读\n\n## 核心观点\n苔藓在两个样方中的覆盖比例不同。\n\n## 实验设计\n保持喷水频率相同，遮住其中一个样方。\n\n## 结果\n在方格纸上标注覆盖范围。\n\n## 局限\n需排除温度变化。"
+    },
+    {
+      "id": "精读/Pollen 2021-第1次-观察员甲",
+      "kind": "reading",
+      "paper": "论文/Pollen 2021",
+      "paperName": "Pollen 2021",
+      "round": 1,
+      "by": "观察员甲",
+      "date": "2026-05-15",
+      "links": [],
+      "checked": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "md": "# 第 1 次精读\n\n## 核心观点\n使用花粉采样装置记录花期。〔p.11〕\n\n## 研究问题\n怎样估计盛花期？\n\n## 观察方法\n按日换纸。\n\n## 结果\n示例在第三天出现峰值。\n\n## 记录\n样品按日期编号。\n\n## 局限\n雨天数据缺失。\n\n## 复习\n比较两种收集器。\n\n## 观察记录\n样方间距为一米。传感器的四种记录模式每周轮换。"
+    }
+  ],
+  "notes": [
+    {
+      "id": "日志/给花盆标上编号",
+      "kind": "log",
+      "title": "给花盆标上编号",
+      "trees": [
+        "ai"
+      ],
+      "date": "2026-05-17",
+      "links": [
+        {
+          "to": "论文/Seedlight",
+          "raw": "Seedlight",
+          "why": "方法可借"
+        }
+      ],
+      "body": "# 给花盆标上编号\n\n虚构的温室观察练习。"
+    },
+    {
+      "id": "想法/比较两种遮阳网",
+      "kind": "idea",
+      "title": "比较两种遮阳网",
+      "trees": [
+        "ai"
+      ],
+      "date": "2026-05-18",
+      "links": [
+        {
+          "to": "论文/Moss",
+          "raw": "Moss",
+          "why": "同一机制"
+        }
+      ],
+      "body": "# 比较两种遮阳网\n\n虚构的温室观察练习。"
+    },
+    {
+      "id": "想法/记录每朵花的开放时间",
+      "kind": "idea",
+      "title": "记录每朵花的开放时间",
+      "trees": [
+        "ai",
+        "humor"
+      ],
+      "date": "2026-05-19",
+      "links": [
+        {
+          "to": "论文/Pollen 2021",
+          "raw": "Pollen 2021",
+          "why": "想法来源"
+        },
+        {
+          "to": "论文/Birch 2010",
+          "raw": "Birch 2010",
+          "why": "同一理论"
+        }
+      ],
+      "body": "# 记录每朵花的开放时间\n\n虚构的温室观察练习。"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q3",
+      "paper": "论文/Sprout 2023",
+      "reading": "精读/Sprout 2023-第1次-观察员甲",
+      "page": null,
+      "date": "2026-11-24",
+      "quote": "幼叶",
+      "text": "从什么时候开始计时？",
+      "answer": "从雨停时开始。",
+      "status": "done"
+    },
+    {
+      "id": "q1",
+      "paper": "论文/Seedlight",
+      "reading": "精读/Seedlight-第2次-观察员乙",
+      "page": null,
+      "date": "2026-11-30",
+      "quote": "光照时间",
+      "text": "每天记录几次光照？",
+      "answer": "",
+      "status": "todo"
+    },
+    {
+      "id": "q2",
+      "paper": "论文/Pollen 2021",
+      "reading": "精读/Pollen 2021-第1次-观察员甲",
+      "page": 11,
+      "date": "2026-12-01",
+      "quote": "收集器",
+      "text": "下雨时要收回采样纸吗？",
+      "answer": "",
+      "status": "todo"
+    }
+  ],
+  "boards": {
+    "ai": {
+      "tree": "ai",
+      "nodes": {
+        "root": [
+          20,
+          100
+        ],
+        "论文/Seedlight": [
+          270,
+          60
+        ],
+        "论文/Sprout 2023": [
+          570,
+          60
+        ],
+        "论文/Fern Log": [
+          870,
+          60
+        ],
+        "论文/Moss": [
+          270,
+          230
+        ],
+        "论文/Pollen 2021": [
+          570,
+          230
+        ],
+        "日志/给花盆标上编号": [
+          870,
+          230
+        ],
+        "想法/比较两种遮阳网": [
+          270,
+          400
+        ],
+        "想法/记录每朵花的开放时间": [
+          570,
+          400
+        ]
+      },
+      "groups": [
+        {
+          "id": "g1",
+          "x": 250,
+          "y": 20,
+          "w": 560,
+          "h": 170,
+          "label": "光照与湿度",
+          "color": "#2BE08A"
+        },
+        {
+          "id": "g2",
+          "x": 250,
+          "y": 190,
+          "w": 560,
+          "h": 170,
+          "label": "花期观察",
+          "color": "#C6A8FF"
+        }
+      ]
+    },
+    "humor": {
+      "tree": "humor",
+      "nodes": {
+        "root": [
+          20,
+          100
+        ],
+        "论文/Birch 2010": [
+          270,
+          60
+        ],
+        "论文/Pollen 2021": [
+          570,
+          60
+        ],
+        "想法/记录每朵花的开放时间": [
+          870,
+          60
+        ]
+      },
+      "groups": []
+    },
+    "phd": {
+      "tree": "phd",
+      "nodes": {
+        "root": [
+          20,
+          100
+        ]
+      },
+      "groups": []
+    }
+  },
+  "stamp": "demo",
+  "unknownTrees": []
+}

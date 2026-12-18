@@ -1,0 +1,81 @@
+#gh2 .core-topics {
+ position:absolute;inset:0;pointer-events:none;container-type:size;
+ --paper:rgba(15,26,51,.78);--type:#f5f9ff;--minor:#c8d7ed;--trace:#e7fbff;
+ --line:#b4dfff40;--flare:#e6faff;--branch:#56e8d1;
+}
+#gh2 .hexcore[data-light=true] .core-topics {
+ --paper:rgba(248,252,255,.83);--minor:#435b75;--type:#182e4c;--trace:#344e70;--line:#51769a38;--flare:#fff;
+}
+#gh2 .core-topics button {pointer-events:auto;color:var(--type);font:500 13px/1.45 var(--f)}
+#gh2 .tip-links{position:absolute;inset:0;overflow:visible;width:100%;height:100%}
+#gh2 .tip-links path{stroke:color-mix(in srgb,var(--branch),var(--trace) 47%);fill:none;stroke-width:1;opacity:.76}
+#gh2 .core-topics .tip-dot {
+ position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+}
+#gh2 .tip-dot[hidden]{display:none}
+#gh2 .core-topics .tip-dot::before {
+ content:'';width:10px;height:10px;display:block;border-radius:50%;background:var(--branch);
+ box-shadow:0 0 0 1.5px #fff,0 0 0 4px #1a314d8a,0 0 16px 5px var(--branch);
+ transition:transform .2s;
+}
+#gh2 .core-topics .tip-dot::after{content:'';position:absolute;inset:6px;border-radius:50%;border:1px solid var(--flare);opacity:.7}
+#gh2 .core-topics .tip-dot:hover::before,#gh2 .core-topics .tip-dot:has(+button:is(:hover,:focus-visible))::before{transform:scale(1.42)}
+#gh2 .core-topics .topic-caption, #gh2 .core-topics .topic-more {
+ position:absolute;display:flex;align-items:center;gap:9px;border-radius:18px;max-width:36%;
+ padding:7px 12px 7px 10px;color:var(--type);background:var(--paper);
+ border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 3px 9px #0713290a;
+}
+#gh2 .topic-caption::before{content:'';background:var(--branch);width:7px;height:7px;border-radius:50%;flex:none;box-shadow:0 0 0 1px #283c5124}
+#gh2 .topic-caption span,#gh2 .leaf-node span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gh2 .core-topics button small{font:400 11px/1.5 var(--f);color:var(--minor);white-space:nowrap}
+#gh2 .core-topics .topic-caption:is(:hover,:focus-visible){border-color:var(--branch);box-shadow:0 0 15px color-mix(in srgb,var(--branch) 23%,transparent)}
+#gh2 .slot-0,#gh2 .slot-2{left:2%}
+#gh2 .slot-1,#gh2 .slot-3{right:2%}
+#gh2 .slot-0,#gh2 .slot-1{top:15%}
+#gh2 .slot-2,#gh2 .slot-3{bottom:15%}
+#gh2 .core-topics .topic-more{bottom:2%;left:50%;transform:translateX(-50%)}
+#gh2 .core-topics .topic-column {
+ pointer-events:auto;position:absolute;top:50%;transform:translateY(-50%);width:40%;max-width:350px;
+ display:flex;flex-direction:column;gap:10px;max-height:88%;color:var(--type);
+}
+#gh2 .core-topics.right .topic-column{right:2%}
+#gh2 .core-topics.left .topic-column{left:2%}
+#gh2 .topic-column .topic-back,#gh2 .topic-column .topic-board,#gh2 .topic-column p,#gh2 .topic-column h3 {
+ color:var(--type);background:var(--paper);border-radius:12px;padding:6px 10px;max-width:100%;
+ align-self:flex-start;backdrop-filter:blur(12px);overflow-wrap:anywhere;
+}
+#gh2 .topic-column h3{font-size:19px;line-height:1.5;margin:0;background:none;border:0;backdrop-filter:none;padding:0 6px;text-shadow:0 1px 10px var(--paper)}
+#gh2 .topic-column p {font-size:13px;line-height:1.65;white-space:pre-wrap;overflow:auto;margin:0}
+#gh2 .topic-column .topic-back,#gh2 .topic-column .topic-board{font-size:12px;color:var(--type);background:none;backdrop-filter:none;padding-inline:6px}
+#gh2 .topic-children{display:flex;flex-direction:column;gap:9px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+#gh2 .core-topics .leaf-node {
+ display:flex;align-items:center;gap:12px;flex:none;min-height:36px;padding:7px 4px 7px 12px;
+ width:fit-content;max-width:calc(100% - var(--sweep) * 12%);
+ background:color-mix(in srgb,var(--paper) 83%,transparent);border:1px solid var(--line);border-radius:20px;
+ text-align:left;backdrop-filter:blur(12px);
+}
+#gh2 .core-topics.left .leaf-node::after,#gh2 .core-topics.right .leaf-node::before{
+ content:'';display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--branch);box-shadow:0 0 6px var(--branch)
+}
+#gh2 .core-topics.right .leaf-node{padding:7px 12px 7px 4px;margin-left:calc(var(--sweep) * 12%)}
+#gh2 .core-topics.left .leaf-node{align-self:flex-end;margin-right:calc(var(--sweep) * 12%)}
+#gh2 .core-topics.left .topic-column>:is(.topic-back,.topic-board,h3,p){align-self:flex-end;text-align:right}
+#gh2 .core-topics[data-still="true"] .tip-dot::before{transition:none}
+#gh2 .core-topics .leaf-node span{flex:1}
+#gh2 .topic-column button:is(:hover,:focus-visible){color:var(--type);box-shadow:inset 0 0 0 1px var(--branch)}
+#gh2 .core-topics[data-depth="0"][data-still="false"] .tip-links{animation:show-topic .36s both ease-out}
+#gh2 .core-topics[data-still="false"] :is(.topic-column,.leaf-link){animation:show-topic .42s .18s both ease-out}
+@keyframes show-topic{from{opacity:0}to{opacity:1}}
+@container (aspect-ratio < 1.12) or (max-width:800px) {
+ #gh2 .slot-0,#gh2 .slot-1{top:3%}
+ #gh2 .slot-2,#gh2 .slot-3{bottom:3%}
+}
+@container (max-width:570px){
+ #gh2 .core-topics .topic-caption{max-width:47%;font-size:12px;padding:6px 9px;gap:5px}
+ #gh2 .core-topics .topic-caption small{font-size:10px}
+ #gh2 .core-topics .topic-column{width:45%;max-height:96%;gap:6px}
+ #gh2 .topic-column h3{font-size:14px}
+ #gh2 .core-topics .leaf-node{gap:5px;min-height:34px;padding-block:5px;font-size:12px}
+ #gh2 .leaf-node small{display:none}
+ #gh2 .core-topics .topic-more{bottom:12%}
+}

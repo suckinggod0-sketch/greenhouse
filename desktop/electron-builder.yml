@@ -1,0 +1,29 @@
+appId: local.greenhouse.desktop
+productName: 温室
+asar: true
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: THIRD_PARTY_NOTICES.md
+    to: licenses/THIRD_PARTY_NOTICES.md
+  - from: ../LICENSE
+    to: licenses/Greenhouse-MIT.txt
+  - from: licenses
+    to: licenses/third-party
+  - from: build/greenhouse.ico
+    to: greenhouse.ico
+win:
+  target: nsis
+  icon: build/greenhouse.ico
+  artifactName: greenhouse-${version}-setup.${ext}
+  signExecutable: false
+nsis:
+  installerIcon: build/greenhouse.ico
+  uninstallerIcon: build/greenhouse.ico
+  installerHeaderIcon: build/greenhouse.ico
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true

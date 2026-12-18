@@ -1,0 +1,46 @@
+.hexcore {
+  --rune-surface: #091122;
+  --rune-ink: #e6f4ff;
+  --rune-action: #0b1932ed;
+  --rune-edge: #bde3ff47;
+  --rune-focus: #8fedef;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  min-height: 280px;
+  border-radius: 14px;
+  color: var(--rune-ink);
+  background-color: var(--rune-surface);
+}
+.hexcore[data-light="true"] {
+  --rune-surface: #f1f9f9;
+  --rune-ink: #173451;
+  --rune-action: #f6ffffed;
+  --rune-edge: #13334f42;
+  --rune-focus: #116579;
+}
+.hexcore[data-still="false"] { transition: background-color .625s ease-in-out; }
+.hexcore:not(.rune-full) { margin-top: 12px; }
+.hexcore.rune-full, .hexcore:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  margin: 0;
+  border-radius: 0;
+  width: 100%;
+  height: 100%;
+}
+.hexcore canvas, .hexcore img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hexcore canvas { cursor: grab; touch-action: none; }
+.hexcore canvas:active { cursor: grabbing; }
+.hexcore canvas:focus-visible { outline: 2px solid var(--rune-focus); outline-offset: -3px; }
+.hexcore img ~ canvas { visibility: hidden; }
+.rune-status{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:13px}
+#gh2:has(.rune-full) .home>.gp{backdrop-filter:none;transform:none}

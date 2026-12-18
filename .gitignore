@@ -1,0 +1,34 @@
+# Generated files
+node_modules/
+out/
+dist/
+release/
+coverage/
+.cache/
+test-results/
+playwright-report/
+*.log
+*.tsbuildinfo
+*.tmp
+# User data and local signing material
+.env*
+.npmrc
+**/greenhouse-config.json
+**/温室笔记/
+*.pfx
+*.p12
+*.key
+*.pem
+*.cer
+*.crt
+*.kdbx
+*.pdf
+*.exe
+*.dmg
+*.zip
+*.blockmap
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
